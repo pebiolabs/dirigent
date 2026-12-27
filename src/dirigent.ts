@@ -91,7 +91,7 @@ export function bereinigeFuerJson(text: string): string {
     if (gitExit) return `git gescheitert (Exit ${gitExit[1]})`;
     const progExit = /^(\S+)\s+gescheitert\s+\(Exit\s+(\d+)\):/i.exec(k);
     if (progExit) return `${progExit[1]} gescheitert (Exit ${progExit[2]})`;
-    const gitTimeout = /^git(?:\s[^\n]*?)?:\s*(Timeout nach [^\n]+|Ausgabe zu groß)$/i.exec(k);
+    const gitTimeout = /^git(?:\s[^\n]*?)?:\s*(Timeout nach [^\n]+|Ausgabe zu groß$)/i.exec(k);
     if (gitTimeout) return `git: ${gitTimeout[1]}`;
     const ytHttp = /^(?:YouTrack\s+)?(GET|POST|PUT|DELETE|PATCH)\s+(\S+)\s+(?:→|->)\s+(\d{3}):/i.exec(k);
     if (ytHttp) return `Tracker ${ytHttp[1].toUpperCase()} ${ytHttp[2]} HTTP ${ytHttp[3]}`;
