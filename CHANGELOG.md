@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-27
+
+### Security
+
+- A session could stall the service, and all tickets waited: some text searches took far longer than the text was long. The worst case needed `session_benutzer` and `testdb_schema`: a schema command that failed with one very long word as output (up to 16 MB) would have taken hours. Comments and ticket texts with tens of thousands of blank lines or chained addresses took seconds. No data was exposed and no foreign code ran. These searches now take time in proportion to the length of the text.
+
 ## [0.3.0] - 2026-12-27
 
 First public release.

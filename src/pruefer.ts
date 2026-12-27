@@ -259,8 +259,9 @@ export function parseClaudeStream(jsonl: string): { antwort?: Record<string, unk
   return { antwort, sah, usage: { tokens: hatTokens ? tokens : null, cache: hatCache ? cache : null, kostenUsd, hatTokens, hatCache }, fehler };
 }
 
-function extrahiereDateien(text: string): string[] {
-  const treffer = text.match(/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+/g) ?? [];
+// Erst in Wörter zerlegen, dann je Wort ein Versuch ab dem Anfang: in einem Schritt wüchse die Suche in langen Wörtern quadratisch.
+export function extrahiereDateien(text: string): string[] {
+  const treffer = (text.match(/[A-Za-z0-9_./-]+/g) ?? []).flatMap((w) => /^[A-Za-z0-9_./-]+\.[A-Za-z0-9]+/.exec(w)?.[0] ?? []);
   return [...new Set(treffer)].slice(0, 12);
 }
 

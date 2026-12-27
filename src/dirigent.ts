@@ -87,11 +87,11 @@ const meldung = (err: unknown) => (err as Error)?.message ?? String(err);
 export function bereinigeFuerJson(text: string): string {
   const erste = text.split('\n')[0].trim();
   const kuerzeKern = (k: string): string | null => {
-    const gitExit = /^git(?:\s+.*?)?\s+gescheitert\s+\(Exit\s+(\d+)\):/i.exec(k);
+    const gitExit = /^git\s(?:[^\n]*?\s)?gescheitert\s+\(Exit\s+(\d+)\):/i.exec(k);
     if (gitExit) return `git gescheitert (Exit ${gitExit[1]})`;
     const progExit = /^(\S+)\s+gescheitert\s+\(Exit\s+(\d+)\):/i.exec(k);
     if (progExit) return `${progExit[1]} gescheitert (Exit ${progExit[2]})`;
-    const gitTimeout = /^git(?:\s+.*?)?:\s*(Timeout nach .+|Ausgabe zu groß)$/i.exec(k);
+    const gitTimeout = /^git(?:\s[^\n]*?)?:\s*(Timeout nach [^\n]+|Ausgabe zu groß$)/i.exec(k);
     if (gitTimeout) return `git: ${gitTimeout[1]}`;
     const ytHttp = /^(?:YouTrack\s+)?(GET|POST|PUT|DELETE|PATCH)\s+(\S+)\s+(?:→|->)\s+(\d{3}):/i.exec(k);
     if (ytHttp) return `Tracker ${ytHttp[1].toUpperCase()} ${ytHttp[2]} HTTP ${ytHttp[3]}`;
@@ -123,7 +123,8 @@ const vonFreigabe = (k: Kommentar, logins: string[]) => !k.text.startsWith(V) &&
 export const beschreibungVon = (t: Ticket | undefined, logins: string[]) => (t?.reporter && logins.includes(t.reporter) ? t.beschreibung : '');
 // Nur am Zeilenanfang: „Annahme: FREIGABE: auth“ in einem zitierten Plan ist keine Freigabe.
 // Groß/klein egal, Leerzeichen vor dem Doppelpunkt erlaubt: „Freigabe : jobs“; englisch gilt auch „APPROVAL: jobs“.
-const bereicheAus = (text: string) => [...text.matchAll(/^\s*(?:FREIGABE|APPROVAL)[ \t]*:(.*)$/gim)].flatMap((m) => m[1].split(',').map((b) => b.trim().toLowerCase()));
+// Einzug nur innerhalb der Zeile: ^\s* liefe über Leerzeilen hinweg und brauchte bei vielen davon quadratisch lange.
+const bereicheAus = (text: string) => [...text.matchAll(/^[^\S\n\r\u2028\u2029]*(?:FREIGABE|APPROVAL)[ \t]*:(.*)$/gim)].flatMap((m) => m[1].split(',').map((b) => b.trim().toLowerCase()));
 
 // „Änderung: …“ oder „Antwort: …“ in der ersten Textzeile: öffnet nie einen Bereich, auch nicht mit einer FREIGABE-Zeile darin. Beim Einfügen
 // von Hand kommt leicht etwas dazu (Leerzeile, Zitat, Fettschrift, Codeblock mit Sprache): Verglichen werden nur Buchstaben, Ziffern und „:“.
@@ -146,8 +147,8 @@ const istJa = (text: string) => {
 
 // Sagt der Kommentar mehr als ein bloßes Ja-Wort und FREIGABE-Zeilen, kann eine Auflage darin stehen (holeMergeNach). Strenger als istJa:
 // „Ok, zuerst X mergen“ ist eine.
-const mitAuflage = (text: string) => !!text.replace(/^\s*(?:FREIGABE|APPROVAL)[ \t]*:.*$/gim, '')
-  .replace(/^\s*(?:ok|okay|go|ja|passt|freigegeben|yes|approved|lgtm)[.!]*[ \t]*$/gim, '').trim();
+const mitAuflage = (text: string) => !!text.replace(/^[^\S\n\r\u2028\u2029]*(?:FREIGABE|APPROVAL)[ \t]*:.*$/gim, '')
+  .replace(/^[^\S\n\r\u2028\u2029]*(?:ok|okay|go|ja|passt|freigegeben|yes|approved|lgtm)[.!]*[ \t]*$/gim, '').trim();
 
 // Ereignis-Auswertung (Stufe 4): nur Kommentare seit dem letzten Lauf; jede Freigabe wird mit der Planversion gespeichert, für die sie
 // gegeben wurde (siehe bindung). Vorab (Entscheid 05.12.2026): FREIGABE-Zeilen in der Beschreibung (nur vom Betreiber angelegt, siehe

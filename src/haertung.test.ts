@@ -194,6 +194,10 @@ test('bereinigeKommentar: Tokens, URL-Geheimnisse und JSON-Felder fallen weg, Ze
   assert.ok(t.startsWith('> Plan\n> curl'));
   assert.equal(bereinigeKommentar('mit GEHEIMWERT drin', ['GEHEIMWERT']), 'mit *** drin');
   assert.equal(bereinigeGeheimnisse('https://x.example/a?b=1 und /p?q', { query: 'alle' }), 'https://x.example/a und /p');
+  assert.equal(bereinigeGeheimnisse('HTTPS://x.example/a?b=1?c (http://y/z) /p?q', { query: 'url' }), 'HTTPS://x.example/a (http://y/z) /p?q');
+  const t0 = performance.now(); // Laufzeit linear (vorher quadratisch)
+  bereinigeKommentar('https://'.repeat(100_000));
+  assert.ok(performance.now() - t0 < 2_000);
 });
 
 test('Boot-Regel: bereinige.ts und update-bootstrap.ts importieren nur node:* (und die node-only Module, die update-bootstrap schon vorher brauchte)', () => {
