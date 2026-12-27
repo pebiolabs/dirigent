@@ -531,6 +531,12 @@ test('URLs vor jeder Kürzung entfernt: lange URL am Anfang des abgeschnittenen 
   s2.add(':GEHEIM@db.intern/x\nweiter');
   assert.equal(s2.text, '\nweiter');
   assert.equal(ohneUrl(s2.text), '\nweiter');
+  // Lange Wörter ohne URL: Die Laufzeit wächst nur linear (vorher 36 s für diese Länge); hinter einem langen Wort bleibt die Adresse weg.
+  const t0 = performance.now();
+  assert.equal(ohneUrl('a'.repeat(262_144)).length, 262_144);
+  assert.ok(performance.now() - t0 < 5_000);
+  assert.equal(ohneUrl('x postgres://u:geheim@h:5432/db y'), 'x <URL> y');
+  for (const schema of [`${'a'.repeat(500)}postgres`, `a${'1'.repeat(32)}`, '1']) assert.doesNotMatch(ohneUrl(`${schema}://u:geheim@h/db`), /geheim|:\/\//, schema);
   const s3 = sammler(100);
   s3.add('x');
   s3.add(' y');

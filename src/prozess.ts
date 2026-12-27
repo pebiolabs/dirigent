@@ -58,8 +58,9 @@ export const ohneToken = (extra: string[] = []) => {
   return env;
 };
 
-// URLs (mit Passwort, etwa TEST_DATABASE_URL) aus Text entfernen, der in Fehlertexte oder Logs geht.
-export const ohneUrl = (s: string) => s.replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '<URL>');
+// URLs (mit Passwort, etwa TEST_DATABASE_URL) aus Text entfernen, der in Fehlertexte oder Logs geht. Vor :// höchstens 32 Zeichen: Ohne
+// Grenze wächst die Suche in langen Wörtern quadratisch, und eine Session könnte mit ihrer Ausgabe (bis 16 MB) den Dienst anhalten.
+export const ohneUrl = (s: string) => s.replace(/[a-z0-9+.-]{0,32}:\/\/\S+/gi, '<URL>');
 // Ausgabe begrenzt sammeln, ohne eine URL anzuschneiden: wird vorne gekürzt, fällt das angeschnittene erste Wort ganz weg (ein URL-Rest ohne
 // Schema erkennte ohneUrl nicht mehr). Reicht das verworfene Wort bis ans Pufferende, merkt sich der Sammler das und verwirft auch die
 // folgenden Chunks bis zum nächsten Leerraum. Erst danach ohneUrl, erst dann auf die Anzeigelänge kürzen.

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { rollenVon } from './config.ts';
-import { bewerteCodeReview, prueferHinweise, prueferKetten, pruefeReviewJson } from './pruefer.ts';
+import { bewerteCodeReview, extrahiereDateien, prueferHinweise, prueferKetten, pruefeReviewJson } from './pruefer.ts';
 
 type Rollen = ReturnType<typeof rollenVon>;
 const rollen = (r: Partial<Rollen> = {}): Rollen => ({
@@ -18,6 +18,14 @@ const zeile = (vorH: number, x: object) => JSON.stringify({ zeit: new Date(jetzt
 const aus = (vorH: number, anbieter: string, grund = 'Exit 1 usage limit reached', modell?: string) => zeile(vorH, { quelle: 'ausfall', anbieter, modell, grund, ausgefallen: true });
 const hinweise = (zeilen: string[], r = rollen(), claudeBis: number | null = null) => prueferHinweise(r, zeilen.join('\n'), jetzt, claudeBis);
 const kurz = (l: ReturnType<typeof hinweise>) => l.map((h) => [h.rolle, h.anbieter, h.limit, h.ersatz?.anbieter ?? null]);
+
+test('extrahiereDateien: gleiche Treffer wie die Suche in einem Schritt, Laufzeit linear', () => {
+  const alt = (t: string) => [...new Set(t.match(/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+/g) ?? [])].slice(0, 12);
+  for (const t of ['src/a.ts und `b/c.test.ts`, .env ..x a. a.b/c-d a.b.c/d_e.', '- README.md\n- ./x/y.z-w (v1.2.3)', 'ohne', '']) assert.deepEqual(extrahiereDateien(t), alt(t), t);
+  const t0 = performance.now();
+  assert.deepEqual(extrahiereDateien('a'.repeat(1_000_000)), []);
+  assert.ok(performance.now() - t0 < 2_000);
+});
 
 test('Ketten: ohne Doppelte (codex/agy ohne modell = gleicher Anbieter), Code nie mit dem Modell des Bauers', () => {
   const zweitmeinung: Rollen['zweitmeinung'] = [{ name: 'claude', modell: 'opus' }, { name: 'codex', modell: 'x' }, { name: 'claude', modell: 'sonnet' }, { name: 'lokal', modell: 'q', url: 'http://a/v1', api_key_env: 'K' }, { name: 'lokal', modell: 'q', url: 'http://b/v1' }];

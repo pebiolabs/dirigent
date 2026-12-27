@@ -17,7 +17,7 @@ export function bereinigeGeheimnisse(text: string, o: BereinigeOpt = {}): string
   for (const s of o.bekannt ?? []) if (s) out = out.split(s).join('***');
   out = out.replace(/:\/\/[^/\s:@]+:[^/\s@]+@/g, '://***@');
   if (o.query === 'alle') out = out.replace(/\?[^\s]*/g, '');
-  else if (o.query === 'url') out = out.replace(/(https?:\/\/[^\s?]+)\?[^\s]*/gi, '$1');
+  else if (o.query === 'url') out = out.replace(/https?:\/\/\S+/gi, (u) => u.split('?', 1)[0]);
   out = out
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***')
     .replace(/\bperm:[^\s]+/gi, 'perm:***')

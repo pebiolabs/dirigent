@@ -2581,6 +2581,17 @@ test('standDetail: schritt nennt die Arbeitsphase hinter „blocked“, beschäd
 });
 
 test('Stufe 5 Review-Fixes: bereinigeFuerJson entfernt Secrets/Args/stderr, ungemessene Läufe liefern null statt 0', async () => {
+  // Leerraum in fremder Ausgabe: Laufzeit linear (vorher kubisch, 4 s bei 4000 Zeichen).
+  const t0 = performance.now();
+  bereinigeFuerJson(`x: git${' '.repeat(20_000)}y`);
+  bereinigeFuerJson(`git ${': Timeout nach x '.repeat(50_000)}\u2028!`);
+  assert.deepEqual(gueltigeFreigaben({ freigaben: [] } as never, `${'\n'.repeat(60_000)}\u2028 \t FREIGABE: auth\r\n  approval : jobs\nx FREIGABE: nein`), ['auth', 'jobs']);
+  assert.ok(performance.now() - t0 < 2_000);
+  assert.equal(bereinigeFuerJson('git  gescheitert (Exit 2): x'), 'git gescheitert (Exit 2)');
+  assert.equal(bereinigeFuerJson('git fetch -q origin: Timeout nach 60 s'), 'git: Timeout nach 60 s');
+  assert.equal(bereinigeFuerJson('git\r\r--credential=GEHEIM gescheitert (Exit 1): privat'), 'git gescheitert (Exit 1)');
+  assert.equal(bereinigeFuerJson('git\r\rGEHEIM: Timeout nach 5 s'), 'git: Timeout nach 5 s');
+  assert.equal(bereinigeFuerJson('git: Ausgabe zu groß'), 'git: Ausgabe zu groß');
   assert.equal(
     bereinigeFuerJson('PROJ-1: git push https://user:geheim@github.com/org/repo.git gescheitert (Exit 1): fatal: Bearer tok123'),
     'PROJ-1: git gescheitert (Exit 1)',
