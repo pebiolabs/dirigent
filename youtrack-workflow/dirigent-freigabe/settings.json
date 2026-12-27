@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "freigabe_logins": {
+      "type": "string",
+      "title": "Freigabe-Logins",
+      "description": "YouTrack-Logins aus freigabe_logins, durch Kommas getrennt. Leer sperrt alle Aktionen.",
+      "x-scope": "PROJECT"
+    },
+    "bot_logins": {
+      "type": "string",
+      "title": "Bot-Logins",
+      "description": "YouTrack-Logins aus tracker.bot_logins, durch Kommas getrennt.",
+      "default": "dirigent",
+      "x-scope": "PROJECT"
+    }
+  }
+}

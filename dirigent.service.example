@@ -1,0 +1,25 @@
+# Vorlage: `node src/main.ts installieren` erzeugt daraus ~/.config/systemd/user/dirigent.service mit echten Pfaden.
+# Von Hand: dorthin kopieren, Pfade anpassen, dann systemctl --user daemon-reload && systemctl --user enable --now dirigent
+[Unit]
+Description=dirigent: Tickets an Claude-Code-Sessions
+After=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+# Kein KillMode: der Vorgabewert control-group beendet alle Kind-Prozesse mit dem Dienst.
+# Pfad zum dirigent-Ordner anpassen; node muss im PATH unten liegen (bei nvm: ~/.nvm/versions/node/<version>/bin davorsetzen).
+WorkingDirectory=%h/dirigent
+ExecStart=/usr/bin/env node src/main.ts
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Sessions laufen je in einer eigenen Scope-Unit (RAM-Messung) außerhalb der Dienst-cgroup; nach jedem Ende des Dienstes beenden.
+ExecStopPost=-/usr/bin/systemctl --user stop dirigent-*.scope
+# Mit session_benutzer laufen sie beim Session-Benutzer; ohne session_benutzer tut diese Zeile nichts.
+ExecStopPost=-/usr/bin/env node src/main.ts stoppe-scopes
+# Datei mit der Zeile YOUTRACK_TOKEN=… (chmod 600); die Sessions bekommen den Token nicht.
+EnvironmentFile=%h/.config/dirigent/env
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

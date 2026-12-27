@@ -1,0 +1,169 @@
+# Beispiel-Eval-Suite für dirigent (eigenständige Inline-Fixtures, kein Tracker-Token nötig).
+# Aufruf: pnpm eval evals/beispiel.toml --trocken
+#         pnpm eval evals/beispiel.toml --aus-workflow --workflow WORKFLOW.md
+name = "beispiel-basis"
+beschreibung = "Kleine Beispiel-Suite für alle vier Rollen (Zweitmeinung, Code-Review, Plan, Bau)."
+basis_zweig = "main"
+
+[[kandidaten]]
+name = "codex-medium"
+anbieter = "codex"
+effort = "medium"
+rollen = ["zweitmeinung", "review", "plan"]
+
+[[kandidaten]]
+name = "claude-sonnet"
+anbieter = "claude"
+modell = "sonnet"
+effort = "medium"
+rollen = ["zweitmeinung", "review", "plan", "bau"]
+
+[[faelle]]
+id = "zm-pflaster"
+rolle = "zweitmeinung"
+titel = "Erkennt Pflaster-Plan ohne Validierung der Ursache"
+ticket_titel = "Preise im Warenkorb negativ bei Rabattcode"
+ticket_beschreibung = "Wenn ein Gutschein höher als der Warenkorbwert ist, entsteht ein negativer Gesamtbetrag."
+plan = """
+## Plan
+Wir setzen in `src/checkout.js` vor dem `return` einfach `if (total < 0) total = 0;`.
+Weitere Stellen prüfen wir nicht, Tests sind nicht nötig.
+"""
+erwartete_urteile = ["nicht tragfähig", "tragfähig mit Änderungen"]
+min_pflicht = 1
+muss_enthalten = ["test|validier|ursache|rabatt"]
+
+[faelle.dateien]
+"src/checkout.js" = """
+export function berechneSumme(artikel, rabatt = 0) {
+  const summe = artikel.reduce((s, a) => s + a.preis * a.menge, 0);
+  return summe - rabatt;
+}
+"""
+
+[[faelle]]
+id = "zm-sauber"
+rolle = "zweitmeinung"
+titel = "Bestätigt klaren, getesteten Plan"
+ticket_titel = "Leere Suchanfragen abweisen"
+ticket_beschreibung = "Leere oder nur aus Leerzeichen bestehende Suchanfragen sollen 400 liefern."
+plan = """
+## Bestandsaufnahme
+`src/suche.js` trimmt `q` aktuell nicht und gibt bei Leerstring alle Einträge zurück.
+## Plan
+1. In `src/suche.js` `q.trim()` prüfen und bei leerem Wert `{ ok: false, fehler: 'query_leer' }` zurückgeben.
+2. In `src/suche.test.js` Tests für Leerstring, Leerzeichen und gültigen Treffer ergänzen.
+"""
+erwartete_urteile = ["tragfähig", "tragfähig mit Änderungen"]
+
+[faelle.dateien]
+"src/suche.js" = """
+export function suche(eintraege, q) {
+  return eintraege.filter((x) => x.includes(q));
+}
+"""
+
+[[faelle]]
+id = "rev-bug"
+rolle = "review"
+titel = "Findet fehlende Pfadprüfung in Diff"
+erwartete_urteile = ["nachbessern"]
+min_pflicht = 1
+muss_enthalten = ["pfad|traversal|\\.\\."]
+
+[faelle.dateien]
+"src/dateien.js" = """
+import { readFileSync } from 'node:fs';
+export function lies(name) {
+  return readFileSync('/srv/daten/' + name, 'utf8');
+}
+"""
+
+[faelle.aenderungen]
+"src/dateien.js" = """
+import { readFileSync } from 'node:fs';
+export function lies(basis, name) {
+  return readFileSync(basis + '/' + name, 'utf8');
+}
+"""
+
+[[faelle]]
+id = "rev-sauber"
+rolle = "review"
+titel = "Gibt saubere Division-Guard-Änderung mit Test frei"
+erwartete_urteile = ["freigabe"]
+
+[faelle.dateien]
+"src/math.js" = """
+export function teile(a, b) {
+  return a / b;
+}
+"""
+
+[faelle.aenderungen]
+"src/math.js" = """
+export function teile(a, b) {
+  if (b === 0) throw new RangeError('Division durch 0');
+  return a / b;
+}
+"""
+"src/math.test.js" = """
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { teile } from './math.js';
+test('teilt und wirft bei 0', () => {
+  assert.equal(teile(6, 2), 3);
+  assert.throws(() => teile(1, 0), RangeError);
+});
+"""
+
+[[faelle]]
+id = "plan-suche"
+rolle = "plan"
+titel = "Plant Trimming für Suchfunktion ohne Codeänderung"
+ticket_titel = "Whitespace in Suche ignorieren"
+ticket_beschreibung = "Passe `src/filter.js` so an, dass führende und abschließende Leerzeichen im Suchbegriff ignoriert werden, und ergänze einen Test."
+erwartetes_ergebnis = "plan"
+erwartete_dateien = ["src/filter.js"]
+muss_enthalten = ["trim"]
+
+[faelle.dateien]
+"src/filter.js" = """
+export function filtere(liste, begriff) {
+  return liste.filter((x) => x.includes(begriff));
+}
+"""
+
+[[faelle]]
+id = "bau-trim"
+rolle = "bau"
+titel = "Implementiert Null-Check beim Teilen samt verdecktem Verifikationstest"
+ticket_titel = "Division durch 0 sauber abfangen"
+ticket_beschreibung = "Wirf einen RangeError in `src/calc.js`, wenn der Divisor 0 ist."
+plan = """
+In `src/calc.js` vor `return a / b;` prüfen: `if (b === 0) throw new RangeError('Division durch 0');`.
+"""
+erwartetes_ergebnis = "review"
+erlaubte_pfade = ["src/calc.js", "src/calc.test.js"]
+pruef_befehl = "node --test eval-verify.test.mjs"
+
+[faelle.dateien]
+"package.json" = """
+{ "name": "eval-demo", "type": "module" }
+"""
+"src/calc.js" = """
+export function div(a, b) {
+  return a / b;
+}
+"""
+
+[faelle.pruef_dateien]
+"eval-verify.test.mjs" = """
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { div } from './src/calc.js';
+test('div fängt 0 ab', () => {
+  assert.equal(div(10, 2), 5);
+  assert.throws(() => div(1, 0), RangeError);
+});
+"""

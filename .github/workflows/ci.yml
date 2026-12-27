@@ -1,0 +1,266 @@
+# CI für dirigent. Pflicht-Check im Ruleset ist nur ci-ok (fasst alle Jobs zusammen).
+# Alle Actions auf Commit-SHA gepinnt (Version im Kommentar), heruntergeladene Werkzeuge mit fester Version und sha256.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+# Runner haben keine Git-Identität; Tests legen Rettungscommits an (raeumeAb).
+env:
+  GIT_AUTHOR_NAME: ci
+  GIT_AUTHOR_EMAIL: ci@example.com
+  GIT_COMMITTER_NAME: ci
+  GIT_COMMITTER_EMAIL: ci@example.com
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.18.0", "22", "24"]
+    env:
+      DIRIGENT_CI: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: bwrap und ACL (Pflicht, Vorabprobe)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap acl
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / true
+      - name: Benutzer-systemd des Runners (für den Smoke)
+        run: |
+          sudo loginctl enable-linger "$USER"
+          uid=$(id -u)
+          for _ in $(seq 30); do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done
+          [ -S "/run/user/$uid/bus" ] || { echo "::error::Benutzer-Bus des Runners nicht bereit"; exit 1; }
+          echo "XDG_RUNTIME_DIR=/run/user/$uid" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Tests (Skip-Gründe gegen .github/skip-erlaubt.txt)
+        run: |
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/tap.txt" 'src/**/*.test.ts'
+          .github/skip-pruefen.sh "$RUNNER_TEMP/tap.txt"
+      - name: Smoke (demo --trocken, installieren bis doctor)
+        run: .github/smoke.sh
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Werkzeuge (feste Version, sha256 aus den Release-Prüfsummen)
+        run: |
+          w="$RUNNER_TEMP/werkzeuge"; mkdir -p "$w"; cd "$RUNNER_TEMP"
+          hole() { curl -fsSL --retry 3 -o "$2" "$1"; echo "$3  $2" | sha256sum -c -; }
+          hole https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz sc.tar.xz \
+            28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+          tar -xJf sc.tar.xz && mv shellcheck-v0.12.0/shellcheck "$w/"
+          hole https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz al.tar.gz \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          tar -xzf al.tar.gz -C "$w" actionlint
+          hole https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz zz.tar.gz \
+            3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+          mkdir zz && tar -xzf zz.tar.gz -C zz && find zz -type f -name zizmor -exec mv {} "$w/" \;
+          echo "$w" >> "$GITHUB_PATH"
+      - run: node --check src/ui/app.js
+      - run: python3 -m py_compile bin/dirigent-tray.py
+      - run: shellcheck bin/*.sh .github/*.sh
+      - run: actionlint
+      - run: zizmor --offline .github/workflows
+
+  # Echte Benutzertrennung: setup-benutzer.sh (Einrichtung, Teilabbruch, Wiederaufnahme, --weg) und die Opt-in-Proben S1–S5 mit
+  # eigenem Session-Benutzer, dazu der Scope-Test. Tests als normaler Runner-Benutzer, root nur für Einrichtung.
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      DIRIGENT_CI: "1"
+      DIRIGENT_CI_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: bwrap und ACL (Pflicht, Vorabprobe)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap acl
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / true
+      - name: Benutzer-systemd des Runners (Scope-Test), sonst nicht abgedeckt
+        run: |
+          sudo loginctl enable-linger "$USER"
+          uid=$(id -u)
+          for _ in $(seq 30); do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done
+          [ -S "/run/user/$uid/bus" ] || { echo "::error::Benutzer-Bus des Runners nicht bereit: Scope-Test nicht abgedeckt"; exit 1; }
+          XDG_RUNTIME_DIR="/run/user/$uid" systemd-run --user --scope --quiet --collect true
+          echo "XDG_RUNTIME_DIR=/run/user/$uid" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - name: setup-benutzer.sh – Einrichtung, Teilabbruch, Wiederaufnahme, --weg, unklarer Zwischenstand, gefälschter Datensatz
+        run: |
+          set -x
+          chmod 0750 "$HOME"
+          a=dirigent-ci z=/var/lib/dirigent-setup/dirigent-ci r=/etc/sudoers.d/dirigent-dirigent-ci
+          scheitert() { if "$@"; then echo "::error::hätte scheitern müssen: $*"; exit 1; fi; }
+          # Einrichtung: Datensatz mit UID bestätigt.
+          sudo bin/setup-benutzer.sh "$a"
+          sudo grep -qx "uid=$(id -u "$a")" "$z"
+          [ "$(sudo stat -c '%U %a' "$z")" = "root 600" ]
+          # Teilabbruch nach useradd, vor der sudoers-Regel: erneuter Lauf setzt fort.
+          sudo rm "$r"
+          sudo bin/setup-benutzer.sh "$a"
+          sudo test -f "$r"
+          # --weg ohne sudoers-Regel (nur Datensatz): entfernt den Benutzer, den Datensatz zuletzt.
+          sudo rm "$r"
+          sudo bin/setup-benutzer.sh "$a" --weg
+          scheitert id "$a"
+          scheitert sudo test -e "$z"
+          # Abbruch zwischen useradd und Bestätigung („angelegt-wird“): weder Wiederaufnahme noch --weg übernehmen ihn.
+          sudo useradd --user-group --home-dir /var/lib/dirigent/agent --create-home --shell /bin/bash "$a"
+          sudo bash -c 'source bin/setup-benutzer.sh; zustand_schreiben "$1" "$(zustand_text angelegt-wird "$2" "$3" /var/lib/dirigent/agent /var/lib/dirigent)"' _ "$z" "$a" "$USER"
+          scheitert sudo bin/setup-benutzer.sh "$a"
+          scheitert sudo bin/setup-benutzer.sh "$a" --weg
+          id "$a"
+          # Gefälschter Datensatz (Besitzer nicht root, Inhalt passt): kein Nachweis.
+          sudo bash -c 'source bin/setup-benutzer.sh; zustand_schreiben "$1" "$(zustand_text angelegt "$2" "$3" /var/lib/dirigent/agent /var/lib/dirigent "$4")"' _ "$z" "$a" "$USER" "$(id -u "$a")"
+          sudo chown "$USER" "$z"
+          scheitert sudo bin/setup-benutzer.sh "$a" --weg
+          sudo userdel -r "$a"
+          sudo rm "$z"
+      - name: Probe-Benutzer für S1–S5 (eigener Benutzer-systemd, sonst nicht abgedeckt)
+        run: |
+          a=dirigent-probe
+          sudo bin/setup-benutzer.sh "$a"
+          uid=$(id -u "$a")
+          # Linger startet user@<uid> nicht immer sofort (z. B. nach userdel derselben UID im Schritt davor): ausdrücklich starten.
+          sudo systemctl start "user@$uid.service" || true
+          # /run/user/<uid> gehört dem Probe-Benutzer (0700): der Runner sieht den Socket nur mit sudo.
+          for _ in $(seq 30); do sudo test -S "/run/user/$uid/bus" && break; sleep 1; done
+          if ! sudo test -S "/run/user/$uid/bus"; then
+            systemctl status "user@$uid.service" --no-pager || true
+            sudo journalctl -u "user@$uid.service" -u systemd-logind -n 40 --no-pager || true
+            echo "::error::Benutzer-Bus von $a nicht bereit: S2 nicht abgedeckt"; exit 1
+          fi
+          sudo -u "$a" env XDG_RUNTIME_DIR="/run/user/$uid" systemd-run --user --scope --quiet --collect true
+          echo "DIRIGENT_PROBE_BENUTZER=$a" >> "$GITHUB_ENV"
+      - name: Integrationstests (Skip-Gründe gegen .github/skip-erlaubt.txt)
+        run: |
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/tap.txt" \
+            src/als-benutzer.test.ts src/lauf.test.ts src/agent-einrichten.test.ts
+          .github/skip-pruefen.sh "$RUNNER_TEMP/tap.txt"
+
+  # bin/export.sh gibt es nur im Quell-Repo. Im Export fehlt es, dafür liegt dort LICENSE (legt erst bin/export.sh an): dann überspringt der Job
+  # alle weiteren Schritte. Fehlt das Skript ohne LICENSE (Quell-Repo), scheitert er.
+  # Streng: ohne gitleaks oder ohne gefüllten pnpm-Store scheitert er; danach derselbe Smoke auf dem exportierten Stand.
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      DIRIGENT_CI: "1"
+      DIRIGENT_EXPORT_STRENG: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Quell-Repo oder Export?
+        id: skript
+        run: if [ -f LICENSE ] && [ ! -e bin/export.sh ]; then echo "Export-Stand, nichts zu prüfen"; else echo "da=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.skript.outputs.da == 'true'
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.skript.outputs.da == 'true'
+        with:
+          node-version: "22"
+      - name: bwrap, ACL und gitleaks (feste Version, sha256 aus gitleaks_8.30.1_checksums.txt)
+        if: steps.skript.outputs.da == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap acl
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / true
+          w="$RUNNER_TEMP/werkzeuge"; mkdir -p "$w"; cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o gl.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gl.tar.gz" | sha256sum -c -
+          tar -xzf gl.tar.gz -C "$w" gitleaks
+          echo "$w" >> "$GITHUB_PATH"
+      - name: Benutzer-systemd des Runners (für den Smoke)
+        if: steps.skript.outputs.da == 'true'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          uid=$(id -u)
+          for _ in $(seq 30); do [ -S "/run/user/$uid/bus" ] && break; sleep 1; done
+          [ -S "/run/user/$uid/bus" ] || { echo "::error::Benutzer-Bus des Runners nicht bereit"; exit 1; }
+          echo "XDG_RUNTIME_DIR=/run/user/$uid" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus" >> "$GITHUB_ENV"
+      - name: pnpm-Store aus dem Lockfile füllen
+        if: steps.skript.outputs.da == 'true'
+        run: pnpm fetch
+      - name: Export (streng, genau HEAD) mit Begriffs-Suche, gitleaks, Offline-Install, Tests
+        if: steps.skript.outputs.da == 'true'
+        run: bin/export.sh "$RUNNER_TEMP/export" head
+      - name: Smoke auf dem Export
+        if: steps.skript.outputs.da == 'true'
+        run: |
+          cd "$RUNNER_TEMP/export"
+          .github/smoke.sh
+
+  ci-ok:
+    if: always()
+    needs: [test, lint, integration, export]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Alle Pflicht-Jobs grün
+        env:
+          TEST: ${{ needs.test.result }}
+          LINT: ${{ needs.lint.result }}
+          INTEGRATION: ${{ needs.integration.result }}
+          EXPORT: ${{ needs.export.result }}
+        run: |
+          echo "test=$TEST lint=$LINT integration=$INTEGRATION export=$EXPORT"
+          [ "$TEST" = success ] && [ "$LINT" = success ] && [ "$INTEGRATION" = success ] && [ "$EXPORT" = success ]

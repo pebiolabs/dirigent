@@ -1,0 +1,6 @@
+{
+  "name": "dirigent-freigabe",
+  "title": "dirigent: Freigaben",
+  "version": "1.0.0",
+  "description": "Aktionen am Ticket: Plan freigeben, Plan + Stoppzonen freigeben, Plan ändern, Antworten. Schreibt den Kommentar, den dirigent liest, und setzt Ready."
+}

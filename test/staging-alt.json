@@ -1,0 +1,558 @@
+{
+ "gruen de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r2 --json jobs",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "Done",
+  "texte": [
+   "[dirigent] Staging grün: https://x/runs/r2\n\nToken bisher: 0"
+  ],
+  "laeufe": [
+   ""
+  ],
+  "auftrag": ""
+ },
+ "hand de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r1 --json jobs",
+   "git merge-base --is-ancestor abc alt",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu",
+   "gh run view h2 --json jobs",
+   "git merge-base --is-ancestor abc neu",
+   "gh run view h1 --json jobs"
+  ],
+  "status": "Done",
+  "texte": [
+   "[dirigent] Staging grün: https://x/runs/h1\n\nToken bisher: 0"
+  ],
+  "laeufe": [
+   ""
+  ],
+  "auftrag": ""
+ },
+ "warten de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r2 --json jobs",
+   "gh run view r1 --json jobs",
+   "git merge-base --is-ancestor abc alt",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "rot de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run rerun r5 --failed",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r5 --json jobs"
+  ],
+  "status": "In Progress",
+  "texte": [
+   "[dirigent] Nacharbeit: Dein PR https://github.com/x/repo/pull/9 ist gemergt, aber der Staging-Deploy ist rot: https://x/runs/r5."
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   "staging-neustart r5",
+   "staging-nacharbeit r5",
+   ""
+  ],
+  "auftrag": "Dein PR https://github.com/x/repo/pull/9 ist gemergt, aber der Staging-Deploy ist rot: https://x/runs/r5. Sieh mit `gh run view r5 --log-failed` nach. Liegt es an deiner Änderung: lege einen neuen Zweig `agent/T-1` ab origin/main an (`git fetch origin main && git switch -c agent/T-1 origin/main`; der alte Zweig ist gemergt und gelöscht), behebe es mit Test, lass Review und Gates laufen, pushe den neuen Zweig und öffne einen neuen PR. Liegt es nicht an deiner Änderung: schreibe `ergebnis.json` mit `blocked` und dem Befund."
+ },
+ "rot-laeuft de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "rot-abbruch de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run rerun r5 --failed",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r5 --json jobs"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Angehalten: Staging rot ohne erkennbaren Codebezug (Lauf https://x/runs/r5), auch nach einem Neustart. Lauf prüfen oder neu starten; nach dem Deploy zurück auf „In Review“ (nicht „Ready“).\n\nToken bisher: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   "staging-neustart r5",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "rot-ohne-neustart de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run rerun r5 --failed",
+   "gh run view r5 --json jobs"
+  ],
+  "status": "In Progress",
+  "texte": [
+   "[dirigent] Nacharbeit: Dein PR https://github.com/x/repo/pull/9 ist gemergt, aber der Staging-Deploy ist rot: https://x/runs/r5."
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   "staging-nacharbeit r5",
+   ""
+  ],
+  "auftrag": "Dein PR https://github.com/x/repo/pull/9 ist gemergt, aber der Staging-Deploy ist rot: https://x/runs/r5. Sieh mit `gh run view r5 --log-failed` nach. Liegt es an deiner Änderung: lege einen neuen Zweig `agent/T-1` ab origin/main an (`git fetch origin main && git switch -c agent/T-1 origin/main`; der alte Zweig ist gemergt und gelöscht), behebe es mit Test, lass Review und Gates laufen, pushe den neuen Zweig und öffne einen neuen PR. Liegt es nicht an deiner Änderung: schreibe `ergebnis.json` mit `blocked` und dem Befund."
+ },
+ "frist-leer de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Angehalten: 180 min nach dem Merge ist abc nicht auf Staging. Staging steht auf unbekannt (kein Deploy in den letzten 20 build-images-Läufen). Letzter nicht grüner Lauf: keiner. Nach dem Deploy zurück auf „In Review“ (nicht „Ready“).\n\nToken bisher: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "frist-stand de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r3 --json jobs",
+   "gh run view r1 --json jobs",
+   "git merge-base --is-ancestor abc alt",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Angehalten: 180 min nach dem Merge ist abc nicht auf Staging. Staging steht auf alt (https://x/runs/r1). Letzter nicht grüner Lauf: Deploy übersprungen: https://x/runs/r3. Nach dem Deploy zurück auf „In Review“ (nicht „Ready“).\n\nToken bisher: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "frist-laeuft de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "frist-doppelt de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Angehalten: 180 min nach dem Merge ist abc nicht auf Staging. Staging steht auf unbekannt (kein Deploy in den letzten 20 build-images-Läufen). Letzter nicht grüner Lauf: keiner. Nach dem Deploy zurück auf „In Review“ (nicht „Ready“).\n\nToken bisher: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "fehler de": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r2 --json jobs"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "gruen en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r2 --json jobs",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "Done",
+  "texte": [
+   "[dirigent] Staging green: https://x/runs/r2\n\nTokens so far: 0"
+  ],
+  "laeufe": [
+   ""
+  ],
+  "auftrag": ""
+ },
+ "hand en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r1 --json jobs",
+   "git merge-base --is-ancestor abc alt",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu",
+   "gh run view h2 --json jobs",
+   "git merge-base --is-ancestor abc neu",
+   "gh run view h1 --json jobs"
+  ],
+  "status": "Done",
+  "texte": [
+   "[dirigent] Staging green: https://x/runs/h1\n\nTokens so far: 0"
+  ],
+  "laeufe": [
+   ""
+  ],
+  "auftrag": ""
+ },
+ "warten en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r2 --json jobs",
+   "gh run view r1 --json jobs",
+   "git merge-base --is-ancestor abc alt",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "rot en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run rerun r5 --failed",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r5 --json jobs"
+  ],
+  "status": "In Progress",
+  "texte": [
+   "[dirigent] Rework: Your PR https://github.com/x/repo/pull/9 is merged, but the staging deploy is red: https://x/runs/r5."
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   "staging-neustart r5",
+   "staging-nacharbeit r5",
+   ""
+  ],
+  "auftrag": "Your PR https://github.com/x/repo/pull/9 is merged, but the staging deploy is red: https://x/runs/r5. Check with `gh run view r5 --log-failed`. If your change caused it: create a new branch `agent/T-1` from origin/main (`git fetch origin main && git switch -c agent/T-1 origin/main`; the old branch is merged and deleted), fix it with a test, run review and gates, push the new branch and open a new PR. If your change did not cause it: write `ergebnis.json` with `blocked` and your findings."
+ },
+ "rot-laeuft en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "rot-abbruch en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run rerun r5 --failed",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r5 --json jobs"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Stopped: Staging red without visible link to the code (run https://x/runs/r5), even after a restart. Check or restart the run; after the deploy back to “In Review” (not “Ready”).\n\nTokens so far: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   "staging-neustart r5",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "rot-ohne-neustart en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run rerun r5 --failed",
+   "gh run view r5 --json jobs"
+  ],
+  "status": "In Progress",
+  "texte": [
+   "[dirigent] Rework: Your PR https://github.com/x/repo/pull/9 is merged, but the staging deploy is red: https://x/runs/r5."
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   "staging-nacharbeit r5",
+   ""
+  ],
+  "auftrag": "Your PR https://github.com/x/repo/pull/9 is merged, but the staging deploy is red: https://x/runs/r5. Check with `gh run view r5 --log-failed`. If your change caused it: create a new branch `agent/T-1` from origin/main (`git fetch origin main && git switch -c agent/T-1 origin/main`; the old branch is merged and deleted), fix it with a test, run review and gates, push the new branch and open a new PR. If your change did not cause it: write `ergebnis.json` with `blocked` and your findings."
+ },
+ "frist-leer en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Stopped: 180 min after the merge abc is not on staging. Staging is at unknown (no deploy in the last 20 build-images runs). Last run not green: none. After the deploy back to “In Review” (not “Ready”).\n\nTokens so far: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "frist-stand en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r3 --json jobs",
+   "gh run view r1 --json jobs",
+   "git merge-base --is-ancestor abc alt",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Stopped: 180 min after the merge abc is not on staging. Staging is at alt (https://x/runs/r1). Last run not green: deploy skipped: https://x/runs/r3. After the deploy back to “In Review” (not “Ready”).\n\nTokens so far: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "frist-laeuft en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "frist-doppelt en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run list --workflow deploy-staging.yml --event workflow_dispatch --branch main --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "git merge-base --is-ancestor abc neu"
+  ],
+  "status": "Blocked",
+  "texte": [
+   "[dirigent] Stopped: 180 min after the merge abc is not on staging. Staging is at unknown (no deploy in the last 20 build-images runs). Last run not green: none. After the deploy back to “In Review” (not “Ready”).\n\nTokens so far: 0"
+  ],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ },
+ "fehler en": {
+  "rufe": [
+   "git show origin/main:ops/chef.toml",
+   "git fetch -q origin main",
+   "gh pr view https://github.com/x/repo/pull/9 --json state,autoMergeRequest,isDraft,url,baseRefName,headRefName,isCrossRepository,headRepository,headRepositoryOwner,headRefOid,changedFiles,mergeable,mergedAt,mergeCommit,statusCheckRollup,additions,deletions",
+   "gh run list --workflow build-images.yml --event workflow_run --limit 20 --json databaseId,headSha,status,conclusion,url",
+   "gh run view r2 --json jobs"
+  ],
+  "status": "In Review",
+  "texte": [],
+  "laeufe": [
+   "start x",
+   "ende ok 0",
+   "review-start <ms>",
+   "merge <ms>",
+   ""
+  ],
+  "auftrag": ""
+ }
+}

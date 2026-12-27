@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>dirigent</title>
+  <!-- Bogen (Schlagfigur) und Taktstock -->
+  <path d="M8 24a25 25 0 1 0 48 0" fill="none" stroke="#1f7ae0" stroke-width="8" stroke-linecap="round"/>
+  <path d="M23 41 46 8" stroke="#e08a00" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="22" cy="42" r="7" fill="#e08a00"/>
+</svg>

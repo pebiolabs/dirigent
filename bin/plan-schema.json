@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "ergebnis": { "enum": ["plan", "blocked"] },
+    "text": { "type": "string" },
+    "dateien": { "type": "array", "items": { "type": "string" } },
+    "plan_markdown": { "type": "string" }
+  },
+  "required": ["ergebnis", "text", "dateien", "plan_markdown"],
+  "additionalProperties": false
+}

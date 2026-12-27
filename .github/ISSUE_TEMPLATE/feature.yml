@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement. German or English is fine.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stands in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Proposal
+      description: How could dirigent solve it? Alternatives you considered?
+  - type: textarea
+    id: sicherheit
+    attributes:
+      label: Effect on safety
+      description: Does it touch the sandbox, session_benutzer, stop zones, approvals or tokens?

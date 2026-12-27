@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "urteil": { "enum": ["tragfähig", "tragfähig mit Änderungen", "nicht tragfähig"] },
+    "pflicht_aenderungen": { "type": "array", "items": { "type": "string" } },
+    "findings": { "type": "array", "items": { "type": "string" } },
+    "nicht_geprueft": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["urteil", "pflicht_aenderungen", "findings", "nicht_geprueft"],
+  "additionalProperties": false
+}

@@ -1,0 +1,33 @@
+# Feste Test-Fixture: [regeln] und [bereiche] einer Beispiel-Stoppzonen-Datei für ein Web-App-Monorepo (apps/api, apps/web, packages/db).
+# Tests lesen diese Datei statt der des Ziel-Repos, damit sie nicht von dessen Stand abhängen.
+# Nur Bereiche mit Stufe "mensch" werden zu Stoppzonen; die übrigen Stufen prüfen, dass zonenAus sie überspringt.
+
+[regeln]
+ops = "entscheider"
+tests = "auto"
+auth = "mensch"
+jobs = "mensch"
+lib = "entscheider"
+db = "mensch"
+zahlung = "mensch"
+routes = "entscheider"
+ui = "auto"
+doku = "auto"
+prod = "mensch"
+quota = "mensch"
+dsgvo = "mensch"
+
+[bereiche]
+ops = [ "ops/**", "scripts/**", "tools/**" ]
+tests = [ "apps/api/src/__tests__/**", "apps/web/tests/**", "tests/**" ]
+auth = [ "apps/api/src/__tests__/auth/**", "apps/web/src/lib/auth/**", "apps/web/src/routes/login/**", "apps/api/src/middleware/auth.ts" ]
+jobs = [ "apps/api/src/__tests__/jobs/**", "apps/api/src/jobs/**" ]
+lib = [ "apps/api/src/lib/**", "apps/web/src/lib/**" ]
+db = [ "apps/api/src/__tests__/migrations/**", "packages/db/**" ]
+zahlung = [ "apps/api/src/__tests__/payment/**", "apps/api/src/routes/payment*.ts", "apps/api/src/services/payment-*.ts", "apps/web/src/routes/**/checkout/**", "apps/web/src/lib/components/checkout/**" ]
+routes = [ "apps/api/src/routes/**", "apps/web/src/routes/**" ]
+ui = [ "apps/web/src/lib/components/**", "apps/web/static/**" ]
+doku = [ "docs/**" ]
+prod = [ "infra/**", "nginx/**", "docker-compose.prod.yml", ".github/workflows/deploy-*.yml", ".github/workflows/deploy-*.yaml" ]
+quota = [ "apps/api/src/services/quota.ts", "apps/api/src/services/*credit*.ts" ]
+dsgvo = [ "apps/api/src/services/gdpr.ts", "apps/api/src/routes/gdpr.ts", "apps/api/src/routes/consent.ts", "apps/web/src/lib/stores/consent.svelte.ts", "apps/web/src/lib/components/consent/**" ]

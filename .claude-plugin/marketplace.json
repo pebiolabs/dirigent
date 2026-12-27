@@ -1,0 +1,12 @@
+{
+  "name": "pebiolabs-dirigent",
+  "owner": { "name": "Pebio Labs" },
+  "description": "Plugin catalog of dirigent: the guided setup skill.",
+  "plugins": [
+    {
+      "name": "dirigent",
+      "source": "./plugin",
+      "description": "Guided setup of dirigent (tracker tickets to Claude Code sessions and PRs): installation steps, doctor explained, pitfalls."
+    }
+  ]
+}

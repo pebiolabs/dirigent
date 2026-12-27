@@ -1,0 +1,10 @@
+# Erlaubte Skip-Gründe im CI (genau der Text nach „# SKIP“ im TAP-Bericht), geprüft von .github/skip-pruefen.sh.
+# Jeder andere Grund macht den Job rot. Neue Zeile nur mit Begründung im PR.
+# Persönliche Konfiguration, im Export nicht enthalten:
+keine WORKFLOW.md
+# Docker-Probe ist optional (eigener Opt-in):
+DIRIGENT_PROBE_DOCKER nicht gesetzt
+/run/docker.sock fehlt
+# Nur im Job test; im Job integration sind beide Pflicht (test/brauche.ts wirft dort statt zu überspringen):
+DIRIGENT_PROBE_BENUTZER nicht gesetzt
+systemd-run --user nicht nutzbar (XDG_RUNTIME_DIR?)

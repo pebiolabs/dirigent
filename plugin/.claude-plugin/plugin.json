@@ -1,0 +1,6 @@
+{
+  "name": "dirigent",
+  "description": "Guided setup of dirigent (tracker tickets to Claude Code sessions and PRs): installation steps, doctor explained, pitfalls.",
+  "license": "MIT",
+  "author": { "name": "Pebio Labs" }
+}

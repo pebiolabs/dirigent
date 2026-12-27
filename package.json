@@ -1,0 +1,19 @@
+{
+  "name": "dirigent",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "doctor": "node src/main.ts doctor",
+    "eval": "node src/main.ts eval",
+    "self-update": "node src/main.ts update",
+    "test": "node --test 'src/**/*.test.ts'",
+    "check": "tsc --noEmit",
+    "lint:sh": "shellcheck bin/*.sh .github/*.sh",
+    "zeilen": "find src bin -type f \\( -name '*.ts' -o -name '*.sh' \\) ! -name '*.test.ts' | xargs wc -l | tail -1"
+  },
+  "dependencies": { "smol-toml": "^1.3.0" },
+  "devDependencies": { "@types/node": "^22.20.8", "typescript": "~7.1.2" }
+}
