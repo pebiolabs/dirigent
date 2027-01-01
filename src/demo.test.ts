@@ -47,7 +47,7 @@ test('Anlage: Struktur, WORKFLOW gültig, origin nur das lokale Bare-Repo, Pfad 
       assert.equal(e.update?.aktiv ?? false, false);
       assert.equal(e.benachrichtigung?.webhook_url, undefined);
       const text = readFileSync(r.workflow, 'utf8');
-      assert.doesNotMatch(text, /zweitmeinung\.sh|gh pr|"pr"/);
+      assert.doesNotMatch(text, /gh pr|"pr"|@SKRIPT@/);
       assert.match(text, sprache === 'de' ? /## Ablauf/ : /## Steps/);
       assert.ok(prompt);
       const repo = join(ordner, 'repo');
@@ -176,7 +176,13 @@ test('CLI: Port, Sprache und Aufruf geprüft; `demo ok` nur bei offener Plan-Fre
 });
 
 test('demoWorkflowText geht für beide Sprachen durch pruefeWorkflowText', () => {
-  for (const s of ['de', 'en'] as const) assert.equal(pruefeWorkflowText(demoWorkflowText('/x/y', 1234, s)).e.port, 1234);
+  for (const s of ['de', 'en'] as const) {
+    const wf = demoWorkflowText('/x/y', 1234, s, "/a b/d'x");
+    assert.equal(pruefeWorkflowText(wf).e.port, 1234);
+    // Ohne den Aufruf fehlt der Zweitmeinung die Zeile plan-sha256, und jedes Ticket der Demo mit Modell hält an.
+    assert.ok(wf.includes("`'/a b/d'\\''x/bin/zweitmeinung.sh' \"$DIRIGENT_ABLAGE\"`"), wf);
+    assert.match(wf, /plan-sha256/);
+  }
 });
 
 // Die Demo fasst das (mit dem echten Dienst geteilte) dirigent-Verzeichnis nie an, im Verhalten belegt: eine Installation nur mit

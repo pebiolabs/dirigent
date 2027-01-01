@@ -6,6 +6,8 @@ dirigent takes tickets from your tracker and runs one Claude Code session per ti
 
 It is made for solo developers with a Claude subscription who work on Linux. Tickets come from GitHub Issues or from YouTrack; both are supported equally. dirigent runs as a service on your own machine and has a local status page. Setup, status page and ticket comments are available in English and German. Log messages and some errors are German only.
 
+![Status page of the demo: one plan waits for approval, a second session is building, below today's tokens and cost](docs/status-page.en.png)
+
 ## How a ticket runs
 
 1. **Plan.** A session reads the ticket and the code and writes a plan.

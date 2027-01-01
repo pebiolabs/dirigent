@@ -396,6 +396,12 @@ test('Scope-Argumente: ohne und mit weicher MemoryHigh-Grenze', () => {
   assert.deepEqual(scopeArgs('dirigent-PROJ-1-9', 'bwrap', ['--', 'claude'], 7), ['--user', '--scope', '--quiet', '--collect', '--unit=dirigent-PROJ-1-9', '-p', 'MemoryHigh=7000000000', '--', 'bwrap', '--', 'claude']);
 });
 
+// Ist der Scope weg, räumt der Kern den beendeten Prozess erst kurz danach ab; bis dahin findet kill(pid, 0) ihn noch. Der Enkel schliefe 60 s.
+const wegBinnen2s = async (pid: number) => {
+  for (let i = 0; i < 40; i++) { try { process.kill(pid, 0); } catch { return true; } await warte(50); }
+  return false;
+};
+
 test('Scope: 300 MB gemessen, MemoryHigh greift auf der cgroup, Prozessgruppen-Kill beendet Session und Enkel, kein Rest-Scope', { skip: brauche('systemd-run --user nicht nutzbar (XDG_RUNTIME_DIR?)', scopeGeht, 'integration') }, async () => {
   writeFileSync(steuerung, JSON.stringify({ 'PROJ-1': { speicher: 300, enkel: true, schlaf: 5_000 } }));
   const l = starteLauf({ e, ticket: 'PROJ-1', modell: 'haiku', prompt: 'Hallo', fortsetzen: false, freigaben: [], claude, ramHighGb: 7 });
@@ -419,7 +425,7 @@ test('Scope: 300 MB gemessen, MemoryHigh greift auf der cgroup, Prozessgruppen-K
   let rest = scopes();
   for (let i = 0; i < 40 && rest; i++) { await warte(50); rest = scopes(); }
   assert.equal(rest, '');
-  assert.throws(() => process.kill(enkel, 0));
+  assert.ok(await wegBinnen2s(enkel));
   console.log(`# Beweis: Scope ${l.scope}, memory.peak ${l.ramPeakGb} GB, swap.peak ${l.swapPeakGb} GB, nach Kill kein Scope und kein Enkel`);
 });
 
@@ -438,8 +444,7 @@ test('Scope: endet die Session (von selbst oder durch beende()), endet auch ein 
       if (abbruch) assert.ok((await scopeProzesse(e, `${l.scope}.scope`)).includes(`sleep (${enkel})`));
       if (abbruch) l.beende();
       assert.equal(await l.ende, abbruch ? null : 0);
-      const lebt = (() => { try { process.kill(enkel, 0); return true; } catch { return false; } })();
-      assert.deepEqual({ rest: aktiv(l), lebt }, { rest: '', lebt: false });
+      assert.deepEqual({ rest: aktiv(l), weg: await wegBinnen2s(enkel) }, { rest: '', weg: true });
     } finally { try { process.kill(enkel, 'SIGKILL'); } catch {} }
   }
 });

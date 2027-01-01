@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-27
+
+### Fixed
+
+- The demo with a model (`demo` without `--trocken`) stopped both tickets after the plan: its instructions did not ask for the line that ties the second opinion to the plan. A demo folder created before keeps the old instructions: delete `~/.local/state/dirigent-demo` first.
+
+### Changed
+
+- The English demo uses English file and function names. The README shows the status page.
+
 ## [0.3.1] - 2026-12-27
 
 ### Security
