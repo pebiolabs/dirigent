@@ -6,6 +6,8 @@ dirigent holt Tickets aus deinem Tracker und startet je Ticket eine Claude-Code-
 
 Gedacht ist es für Solo-Entwickler mit Claude-Abo, die unter Linux arbeiten. Die Tickets kommen aus GitHub Issues oder aus YouTrack, beides wird gleichwertig unterstützt. dirigent läuft als Dienst auf deinem eigenen Rechner und hat eine lokale Status-Seite. Einrichtung, Status-Seite und Ticket-Kommentare gibt es auf Deutsch und Englisch. Logs und einige Fehlermeldungen gibt es nur auf Deutsch.
 
+![Status-Seite der Demo: Ein Plan wartet auf Freigabe, eine zweite Session baut, darunter Tokens und Kosten von heute](docs/status-page.de.png)
+
 ## Wie ein Ticket läuft
 
 1. **Plan.** Eine Session liest Ticket und Code und schreibt einen Plan.

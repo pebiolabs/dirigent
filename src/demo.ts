@@ -36,10 +36,14 @@ function echt(p: string): string {
 }
 const innerhalb = (basis: string, p: string) => { const r = relative(basis, p); return r === '' || (r !== '..' && !r.startsWith(`..${sep}`) && !isAbsolute(r)); };
 
-const RECHNER = 'export function addiere(a, b) {\n  return a + b;\n}\n';
-const RECHNER_TEST = "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addiere } from './rechner.mjs';\n\ntest('addiere', () => {\n  assert.equal(addiere(2, 3), 5);\n});\n";
+// Beispiel-Projekt je Sprache: Modul mit einer Funktion und ihr Test.
+const beispiel = (datei: string, plus: string) => ({
+  [`${datei}.mjs`]: `export function ${plus}(a, b) {\n  return a + b;\n}\n`,
+  [`${datei}.test.mjs`]: `import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { ${plus} } from './${datei}.mjs';\n\ntest('${plus}', () => {\n  assert.equal(${plus}(2, 3), 5);\n});\n`,
+});
 const TEXT = {
   de: {
+    dateien: beispiel('rechner', 'addiere'),
     readme: '# Beispiel-Projekt der dirigent-Demo\n\nEin kleiner Rechner (`rechner.mjs`) mit Test (`node --test`).\n',
     tickets: [
       { id: 'DEMO-1', agent: 'plan', titel: 'Funktion subtrahiere ergänzen (mit Test)', beschreibung: 'In `rechner.mjs` fehlt `subtrahiere(a, b)`. Bitte ergänzen und in `rechner.test.mjs` testen.' },
@@ -53,9 +57,10 @@ const TEXT = {
     ].join('\n'),
   },
   en: {
-    readme: '# Example project of the dirigent demo\n\nA small calculator (`rechner.mjs`) with a test (`node --test`).\n',
+    dateien: beispiel('calculator', 'add'),
+    readme: '# Example project of the dirigent demo\n\nA small calculator (`calculator.mjs`) with a test (`node --test`).\n',
     tickets: [
-      { id: 'DEMO-1', agent: 'plan', titel: 'Add function subtrahiere (with test)', beschreibung: '`rechner.mjs` lacks `subtrahiere(a, b)`. Please add it and test it in `rechner.test.mjs`.' },
+      { id: 'DEMO-1', agent: 'plan', titel: 'Add a subtract function (with test)', beschreibung: '`calculator.mjs` lacks `subtract(a, b)`. Please add it and test it in `calculator.test.mjs`.' },
       { id: 'DEMO-2', agent: 'auto', titel: 'README: usage section', beschreibung: 'README.md needs a short “Usage” section: how to import the calculator and run the tests.' },
     ],
     hinweis: (o: { ordner: string; port: number; portWf: number; trocken: boolean }) => [
@@ -91,7 +96,7 @@ Bisherige Kommentare:
 ## Ablauf
 
 1. **Plan:** Lies Ticket und Code. Schreibe \`{{ablage}}/1-plan.md\` (betroffene Dateien, Test, Fertig-Kriterium).
-2. **Zweitmeinung:** Lass einen Subagenten den Plan kritisch prüfen. Seine Antwort kommt nach \`{{ablage}}/2-zweitmeinung.md\`, erste Zeile \`Urteil: tragfähig\`, \`Urteil: tragfähig mit Änderungen\` oder \`Urteil: nicht tragfähig\`.
+2. **Zweitmeinung:** Führe \`@SKRIPT@ "$DIRIGENT_ABLAGE"\` aus. Exit 1 ist hier normal (die Demo hat keinen externen Prüfer): Lass einen Subagenten den Plan kritisch prüfen. Seine Antwort kommt nach \`{{ablage}}/2-zweitmeinung.md\`, erste Zeile \`Urteil: tragfähig\`, \`Urteil: tragfähig mit Änderungen\` oder \`Urteil: nicht tragfähig\`, letzte Zeile die \`plan-sha256\`-Zeile aus der Ausgabe des Skripts, unverändert.
 3. **Plan abgeben:** \`{{ablage}}/ergebnis.json\` mit \`{"ergebnis":"plan","text":"…","dateien":["…"]}\`, dann aufhören.
 4. **Bauen** (in der Fortsetzung): umsetzen, \`node --test\` ausführen, committen mit \`[{{ticket}}]\` in der ersten Zeile, \`git push -u origin agent/{{ticket}}\`.
 5. **Review:** Lass einen Subagenten den Diff prüfen. Seine Antwort kommt nach \`{{ablage}}/4-review.md\`, erste Zeile \`Urteil: freigabe\` oder \`Urteil: nachbessern\`. Bei „nachbessern“: nachbessern, testen, committen, pushen.
@@ -139,7 +144,7 @@ Comments so far:
 ## Steps
 
 1. **Plan:** read issue and code. Write \`{{ablage}}/1-plan.md\` (files to change, test, done criterion).
-2. **Second opinion:** have a subagent review the plan critically. Its answer goes to \`{{ablage}}/2-zweitmeinung.md\`, first line \`Urteil: tragfähig\`, \`Urteil: tragfähig mit Änderungen\` or \`Urteil: nicht tragfähig\`.
+2. **Second opinion:** run \`@SKRIPT@ "$DIRIGENT_ABLAGE"\`. Exit 1 is normal here (the demo has no external reviewer): have a subagent review the plan critically. Its answer goes to \`{{ablage}}/2-zweitmeinung.md\`, first line \`Urteil: tragfähig\`, \`Urteil: tragfähig mit Änderungen\` or \`Urteil: nicht tragfähig\`, last line the \`plan-sha256\` line from the script's output, unchanged.
 3. **Hand in the plan:** \`{{ablage}}/ergebnis.json\` with \`{"ergebnis":"plan","text":"…","dateien":["…"]}\`, then stop.
 4. **Build** (in the continuation): implement, run \`node --test\`, commit with \`[{{ticket}}]\` in the first line, \`git push -u origin agent/{{ticket}}\`.
 5. **Review:** have a subagent review the diff. Its answer goes to \`{{ablage}}/4-review.md\`, first line \`Urteil: freigabe\` or \`Urteil: nachbessern\`. On “nachbessern”: fix, test, commit, push.
@@ -170,7 +175,9 @@ Approved areas: {{freigaben}}
 
 // Demo-WORKFLOW: konservativ (läuft neben dem echten Dienst), Staging, Benachrichtigung und Update aus. Pfade als TOML-Strings über
 // JSON.stringify (jede JSON-Zeichenkette ist ein gültiger TOML-Basic-String, auch mit Anführungszeichen, Backslash, Steuerzeichen).
-export function demoWorkflowText(ordner: string, port: number, sprache: Sprache): string {
+// Die Zweitmeinung holt die Session wie in einer echten WORKFLOW über bin/zweitmeinung.sh: Nur dessen Ausgabe enthält die Zeile plan-sha256,
+// ohne die dirigent den Plan nicht annimmt.
+export function demoWorkflowText(ordner: string, port: number, sprache: Sprache, dirigentDir: string): string {
   const p = pfadeIn(ordner);
   const s = JSON.stringify;
   const kopf = [
@@ -188,19 +195,19 @@ export function demoWorkflowText(ordner: string, port: number, sprache: Sprache)
     '', '[benachrichtigung]', 'desktop = false',
     '', '[update]', 'aktiv = false',
   ];
-  return `---\n${kopf.join('\n')}\n---\n${PROMPT[sprache]}`;
+  const skript = `'${join(dirigentDir, 'bin', 'zweitmeinung.sh').replaceAll("'", "'\\''")}'`;
+  return `---\n${kopf.join('\n')}\n---\n${PROMPT[sprache].replace('@SKRIPT@', () => skript)}`;
 }
 
-function anlegen(ordner: string, port: number, sprache: Sprache) {
+function anlegen(ordner: string, port: number, sprache: Sprache, dirigentDir: string) {
   const p = pfadeIn(ordner);
-  const wf = demoWorkflowText(ordner, port, sprache);
+  const wf = demoWorkflowText(ordner, port, sprache, dirigentDir);
   pruefeWorkflowText(wf); // vor dem ersten Schreiben
   mkdirSync(p.repo, { recursive: true });
   git(ordner, 'init', '-q', '--bare', '-b', 'main', p.bare);
   git(p.repo, 'init', '-q', '-b', 'main');
   writeFileSync(join(p.repo, 'README.md'), TEXT[sprache].readme);
-  writeFileSync(join(p.repo, 'rechner.mjs'), RECHNER);
-  writeFileSync(join(p.repo, 'rechner.test.mjs'), RECHNER_TEST);
+  for (const [datei, inhalt] of Object.entries(TEXT[sprache].dateien)) writeFileSync(join(p.repo, datei), inhalt);
   git(p.repo, 'add', '.');
   git(p.repo, 'commit', '-q', '--no-verify', '-m', 'Beispiel-Projekt');
   git(p.repo, 'remote', 'add', 'origin', p.bare);
@@ -249,7 +256,7 @@ export function demoVorbereiten(o: { ordner: string; dirigentDir: string; port?:
   const neu = !st || readdirSync(o.ordner).length === 0;
   if (neu) {
     // Auch die frische Anlage prüfen: der Dienst ruft git später mit der Nutzer-Konfiguration auf (insteadOf).
-    try { anlegen(o.ordner, o.port ?? STANDARD_PORT, o.sprache ?? 'de'); pruefeAnlage(o.ordner); } catch (err) {
+    try { anlegen(o.ordner, o.port ?? STANDARD_PORT, o.sprache ?? 'de', o.dirigentDir); pruefeAnlage(o.ordner); } catch (err) {
       // Nur Eigenes entfernen: der Ordner fehlte oder war leer.
       if (!st) rmSync(o.ordner, { recursive: true, force: true });
       else for (const n of readdirSync(o.ordner)) rmSync(join(o.ordner, n), { recursive: true, force: true });
