@@ -110,7 +110,31 @@
         titel: 'dirigent-Update', nurLokal: 'Einspielen geht nur auf dem Rechner selbst (127.0.0.1).', pruefen: 'Update prüfen', prueft: 'Prüfe …', starten: 'Update starten', startet: 'Starte …', mehr: 'Einzelheiten', commits: (n) => (n === 1 ? '1 Änderung' : `${n} Änderungen`),
         stati: { unbekannt: 'noch nicht geprüft', aktuell: 'aktuell', verfuegbar: 'neue Fassung verfügbar', pruefe: 'Selbstprüfung läuft …', warte_auf_drain: 'wartet, bis die laufenden Sessions fertig sind', wende_an: 'wird eingespielt …', angewendet: 'eingespielt, Neustart folgt', fehler: 'Prüfung fehlgeschlagen', rollback: 'zurückgenommen', rollback_fehler: 'Zurücknehmen fehlgeschlagen', dirty: 'geht nicht, im dirigent-Ordner liegen eigene Änderungen', divergiert: 'geht nicht, der dirigent-Ordner hat eigene Commits' },
       },
-      werkzeuge: { titel: 'Werkzeuge', getestet: 'getestet mit', session: 'Session-Benutzer', unbekannt: 'Version nicht lesbar', zu_alt: 'zu alt' },
+      werkzeuge: { titel: 'Werkzeuge', getestet: 'getestet mit', session: 'Session-Benutzer', unbekannt: 'Version nicht lesbar', zu_alt: 'zu alt', neu: 'neu:' },
+      programme: {
+        titel: 'KI-Programme', satz: 'Neue Versionen spielt dirigent nur auf deinen Klick ein. Es wartet, bis keine Session mehr läuft, sichert die jetzige Version, prüft die neue und startet sich danach neu. Besteht sie die Prüfung nicht, kommt die jetzige zurück.',
+        laedt: 'Programme werden geprüft …', fehler: 'Programme nicht lesbar', alle: 'Alle aktualisieren',
+        aktuell: 'aktuell', neu: 'neue Version', unklar: 'neueste nicht bekannt', unklarSatz: 'Die Suche ist gescheitert, läuft noch oder ist mit [update] aktiv = false aus.',
+        stand: (w) => `Installiert: ${w.version ?? 'nicht lesbar'}${w.neueste ? `, neueste: ${w.neueste}` : ''}. dirigent ist getestet mit ${w.geprueft}.`, ungetestet: 'Die neue Version ist neuer als getestet.',
+        knopf: (v) => `Aktualisieren auf ${v}`, knopfAgy: 'Auf die neueste Version', agySatz: 'agy holt immer die Version, die beim Einspielen die neueste ist.', zurueck: (v) => `Zurück auf ${v}`,
+        neues: 'Was ist neu', neuesLaedt: 'wird geholt …', neuesLeer: 'Dazu nennt der Hersteller nichts.', neuesFehler: 'nicht lesbar',
+        hindernis: {
+          fehlt: 'dirigent findet das Programm nicht im PATH.', art: 'So wie es hier installiert ist, kann dirigent es nicht sicher zurücknehmen. Aktualisiere es selbst, wenn keine Session läuft:',
+          npm: 'Neben node fehlt npm. Aktualisiere es selbst, wenn keine Session läuft:', platz: 'Für die Sicherung ist zu wenig Platz frei (min_frei_gb bleibt als Reserve).', sonst: 'Die Abfrage ist gescheitert, der Grund steht im Journal. Von Hand geht es so, wenn keine Session läuft:',
+        },
+        grund: { sessions: 'Wartet, bis die laufenden Sessions fertig sind.', scopes: 'Wartet: Es laufen noch Prozesse von dirigent.', scopes_unbekannt: 'Wartet: Ob noch Prozesse von dirigent laufen, ist gerade nicht abfragbar.' },
+        prueft: 'Wird vorbereitet …', laeuft: (n) => `${n} wird gerade eingespielt und geprüft. Danach startet der Dienst neu, die Seite ist kurz nicht erreichbar.`, abbrechen: 'Abbrechen',
+        stoerung: { wartet: (n) => `Ein Update von ${n} wurde unterbrochen. Die vorige Version kommt zurück, sobald nichts mehr läuft.`, laeuft: (n) => `Die vorige Version von ${n} wird wiederhergestellt …`, fehlt: (n) => `Die vorige Version von ${n} ließ sich nicht wiederherstellen. Solange startet keine Session. Der Grund steht im Journal.`, unlesbar: () => 'Der gespeicherte Stand ist beschädigt, darum startet keine Session. Prüfe im Terminal, ob claude, codex und agy mit --version antworten, und spiele fehlende neu ein. Lösche dann werkzeug-update.json im Ordner .dirigent unter worktrees und versuche es erneut.' }, erneut: 'Erneut versuchen',
+        ergebnis: {
+          aktualisiert: (e, z) => `${z}: von ${e.alt} auf ${e.neu} aktualisiert und geprüft.`, zurueck: (e, z) => `${z}: von ${e.alt} zurück auf ${e.neu}.`,
+          fehler: (e, z, g) => `${z}: ${e.neu} nicht eingespielt, nichts geändert. ${g}`, zurueckgerollt: (e, z, g) => `${z}: ${e.neu} zurückgenommen, es läuft wieder ${e.alt}. ${g}`,
+        },
+        warum: {
+          platz: 'Es war zu wenig Platz frei.', ort: 'Die Installation hatte sich seit dem Klick geändert.', art: 'Die Art der Installation war nicht erkennbar.', npm: 'npm fehlte.', fehlt: 'Das Programm war nicht zu finden.',
+          einspielen: 'Das Einspielen ist gescheitert.', version: 'Danach meldete das Programm nicht die erwartete Version.', minimum: 'Die Version ist für dirigent zu alt.', hook: 'Diese Version hält einen gesperrten Befehl nicht an. Damit wären die Sperren von dirigent wirkungslos.',
+          anmeldung: 'Die Anmeldung galt danach nicht mehr.', unterbrochen: 'Der Dienst war mittendrin beendet worden.', rueckweg: 'Die Sicherung war nicht brauchbar.', fehler: 'Der Grund steht im Journal.',
+        },
+      },
       tageSpalten: ['Tag', 'Fertig', 'Tokens', 'Kosten', 'Probleme'],
       ausw: {
         woche: 'Letzte 7 Tage', fertige: 'Fertige Tickets', gesamt: 'Vom Plan bis fertig', tokensJe: 'Tokens je Ticket', kostenJe: 'Kosten je Ticket',
@@ -268,7 +292,7 @@
         bis: (z) => `Offen bis ${z}. Melde dich nur an, wenn du das gerade selbst gestartet hast.`,
         fertig: 'Verbunden.', setup_git: 'Offen ist noch die git-Anmeldung über gh. Im Terminal:',
         ende: { abgelehnt: 'Die Anmeldung wurde nicht angenommen. Bitte neu anmelden.', zeitlimit: 'Die Zeit ist abgelaufen. Bitte neu anmelden.', abgebrochen: 'Anmeldung abgebrochen.', fehler: 'Die Anmeldung ist gescheitert. Bitte neu versuchen oder im Terminal anmelden.' },
-        konflikt: 'Das geht gerade nicht: Es läuft schon eine Anmeldung, oder hier liegt inzwischen eine.', keinFenster: 'Das Fenster ist schon offen oder lässt sich nicht öffnen. Sonst den Befehl selbst im Terminal ausführen.',
+        konflikt: 'Das geht gerade nicht: Es läuft schon eine Anmeldung, hier liegt inzwischen eine, oder ein Update der KI-Programme ist offen.', keinFenster: 'Das Fenster ist schon offen, lässt sich nicht öffnen, oder ein Update der KI-Programme ist offen. Sonst den Befehl selbst im Terminal ausführen.',
         ungueltig: 'Das wurde nicht angenommen. Prüfe den eingefügten Code und versuch es noch einmal.',
         youtrack: (vor) => `Letzter Abruf vor ${vor}.`, youtrackFehlt: 'Kein aktueller Abruf. Der Token steht in ~/.config/dirigent/env in der Zeile YOUTRACK_TOKEN=…; danach neu starten:',
         lokalDa: 'erreichbar', lokalFehlt: 'nicht eingerichtet', lokalOhne: 'Adresse in den Einstellungen eintragen.', einstellungen: 'Zu den Einstellungen', verweis: 'Ob die Anbieter angemeldet sind, steht unter', verweisLink: 'Verbindungen',
@@ -338,7 +362,31 @@
         titel: 'dirigent update', nurLokal: 'You can apply it only on the machine itself (127.0.0.1).', pruefen: 'Check for updates', prueft: 'Checking …', starten: 'Start update', startet: 'Starting …', mehr: 'Details', commits: (n) => (n === 1 ? '1 change' : `${n} changes`),
         stati: { unbekannt: 'not checked yet', aktuell: 'up to date', verfuegbar: 'new version available', pruefe: 'self-check running …', warte_auf_drain: 'waiting for the running sessions to finish', wende_an: 'being applied …', angewendet: 'applied, restart follows', fehler: 'check failed', rollback: 'rolled back', rollback_fehler: 'rollback failed', dirty: 'not possible, the dirigent folder has local changes', divergiert: 'not possible, the dirigent folder has commits of its own' },
       },
-      werkzeuge: { titel: 'Tools', getestet: 'tested with', session: 'session user', unbekannt: 'version not readable', zu_alt: 'too old' },
+      werkzeuge: { titel: 'Tools', getestet: 'tested with', session: 'session user', unbekannt: 'version not readable', zu_alt: 'too old', neu: 'new:' },
+      programme: {
+        titel: 'AI programs', satz: 'dirigent applies new versions only when you click. It waits until no session is running, backs up the current version, checks the new one and then restarts itself. If the new one fails the check, the current one comes back.',
+        laedt: 'Checking programs …', fehler: 'Programs not readable', alle: 'Update all',
+        aktuell: 'up to date', neu: 'new version', unklar: 'latest not known', unklarSatz: 'The search failed, is still running or is off with [update] aktiv = false.',
+        stand: (w) => `Installed: ${w.version ?? 'not readable'}${w.neueste ? `, latest: ${w.neueste}` : ''}. dirigent is tested with ${w.geprueft}.`, ungetestet: 'The new version is newer than tested.',
+        knopf: (v) => `Update to ${v}`, knopfAgy: 'Update to the latest version', agySatz: 'agy always fetches whatever version is the latest when it is applied.', zurueck: (v) => `Back to ${v}`,
+        neues: 'What is new', neuesLaedt: 'fetching …', neuesLeer: 'The vendor lists nothing for this.', neuesFehler: 'not readable',
+        hindernis: {
+          fehlt: 'dirigent does not find the program in the PATH.', art: 'The way it is installed here, dirigent cannot safely undo an update. Update it yourself while no session is running:',
+          npm: 'npm is missing next to node. Update it yourself while no session is running:', platz: 'Not enough free space for the backup (min_frei_gb is kept in reserve).', sonst: 'The check failed, the reason is in the journal. By hand it works like this while no session is running:',
+        },
+        grund: { sessions: 'Waiting for the running sessions to finish.', scopes: 'Waiting: processes of dirigent are still running.', scopes_unbekannt: 'Waiting: cannot tell right now whether processes of dirigent are still running.' },
+        prueft: 'Preparing …', laeuft: (n) => `${n} is being applied and checked. Then the service restarts and the page is unavailable for a moment.`, abbrechen: 'Cancel',
+        stoerung: { wartet: (n) => `An update of ${n} was interrupted. The previous version comes back once nothing is running.`, laeuft: (n) => `Restoring the previous version of ${n} …`, fehlt: (n) => `The previous version of ${n} could not be restored. No session starts until then. The reason is in the journal.`, unlesbar: () => 'The saved state is damaged, so no session starts. Check in a terminal that claude, codex and agy answer to --version and reinstall what is missing. Then delete werkzeug-update.json in the folder .dirigent under worktrees and try again.' }, erneut: 'Try again',
+        ergebnis: {
+          aktualisiert: (e, z) => `${z}: updated from ${e.alt} to ${e.neu} and checked.`, zurueck: (e, z) => `${z}: back from ${e.alt} to ${e.neu}.`,
+          fehler: (e, z, g) => `${z}: ${e.neu} not applied, nothing changed. ${g}`, zurueckgerollt: (e, z, g) => `${z}: ${e.neu} undone, ${e.alt} is running again. ${g}`,
+        },
+        warum: {
+          platz: 'There was not enough free space.', ort: 'The installation had changed since the click.', art: 'The kind of installation was not recognized.', npm: 'npm was missing.', fehlt: 'The program was not found.',
+          einspielen: 'Applying it failed.', version: 'Afterwards the program did not report the expected version.', minimum: 'The version is too old for dirigent.', hook: 'This version does not stop a blocked command. The blocks of dirigent would have no effect.',
+          anmeldung: 'The login was no longer valid afterwards.', unterbrochen: 'The service had been stopped halfway.', rueckweg: 'The backup was not usable.', fehler: 'The reason is in the journal.',
+        },
+      },
       tageSpalten: ['Day', 'Finished', 'Tokens', 'Cost', 'Problems'],
       ausw: {
         woche: 'Last 7 days', fertige: 'Finished tickets', gesamt: 'From plan to done', tokensJe: 'Tokens per ticket', kostenJe: 'Cost per ticket',
@@ -496,7 +544,7 @@
         bis: (z) => `Open until ${z}. Log in only if you started this yourself just now.`,
         fertig: 'Connected.', setup_git: 'The git login via gh is still open. In a terminal:',
         ende: { abgelehnt: 'The login was not accepted. Please log in again.', zeitlimit: 'Time is up. Please log in again.', abgebrochen: 'Login cancelled.', fehler: 'The login failed. Please try again or log in from a terminal.' },
-        konflikt: 'Not possible right now: another login is running, or there is a login here by now.', keinFenster: 'The window is already open or cannot be opened. Otherwise run the command in a terminal yourself.',
+        konflikt: 'Not possible right now: another login is running, there is a login here by now, or an update of the AI programs is pending.', keinFenster: 'The window is already open, cannot be opened, or an update of the AI programs is pending. Otherwise run the command in a terminal yourself.',
         ungueltig: 'That was not accepted. Check the code you pasted and try again.',
         youtrack: (vor) => `Last fetched ${vor} ago.`, youtrackFehlt: 'No recent fetch. The token is in ~/.config/dirigent/env on the line YOUTRACK_TOKEN=…; then restart:',
         lokalDa: 'reachable', lokalFehlt: 'not set up', lokalOhne: 'Enter an address in the settings.', einstellungen: 'Go to settings', verweis: 'Whether the providers are logged in is shown under', verweisLink: 'Connections',
@@ -636,6 +684,11 @@
   let verbSendet = false;
   let verbFenster = ''; // Ziel, für das diese Seite zuletzt ein Terminalfenster geöffnet hat
   let verbTimer = null;
+  let programme = null; // null | { fehler } | Antwort von /api/werkzeuge
+  let progMeldung = '';
+  let progSendet = false;
+  let progTimer = null;
+  const progNeues = new Map(); // „claude 2.1.358“ → Text der Änderungen, null = nicht lesbar, '…' = wird geholt
   let verbId = ''; // Anmeldung, die diese Seite laufen sah: Nur deren Ergebnis zeigt sie an
   let deployZiele = null; // null | 'laedt' | 'fehler' | { workflows, umgebungen }
 
@@ -982,6 +1035,7 @@
     return liste.length ? el('section', null, liste) : null;
   }
 
+  const neuer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0; // Versionen x.y.z
   function fusszeile(s) {
     const { dirigent: d, kapazitaet: k } = s;
     const X = T.technik;
@@ -996,7 +1050,8 @@
       d.werkzeuge?.length ? el('p', null, `${W.titel}: `, reihe(...d.werkzeuge.map((w) => el('span', null,
         `${w.name}${w.session_benutzer ? ` (${W.session})` : ''} ${w.version ?? ''}`,
         w.stand === 'ok' ? null : ` (${W.getestet} ${w.geprueft})`,
-        W[w.stand] ? [' ', el('span', { class: 'pill warn' }, W[w.stand])] : null)))) : null,
+        W[w.stand] ? [' ', el('span', { class: 'pill warn' }, W[w.stand])] : null,
+        w.neueste && w.version && neuer(w.neueste, w.version) ? [' ', el('a', { href: '#verbindungen', 'data-key': `neu:${w.name}` }, `${W.neu} ${w.neueste}`)] : null)))) : null,
       !d.demo && updateRuhig(d.update) ? el('p', null, reihe(`${T.update.titel}: ${T.update.stati[d.update?.status ?? 'unbekannt']}`, SCHREIBBAR ? updatePruefen() : null)) : null,
     );
   }
@@ -1449,7 +1504,7 @@
     const V = T.verb;
     if (!SCHREIBBAR || s?.dirigent?.demo) return [el('div', { class: 'banner warn' }, SCHREIBBAR ? V.demo : V.nurLokal)];
     if (!schluessel) return [el('div', { class: 'banner warn' }, T.schluesselHinweis)];
-    const neu = el('button', { type: 'button', class: 'btn', 'data-key': 'verb:neu', disabled: verb === 'laedt', onclick: () => { verbMeldung = ''; verb = null; void ladeVerbindungen(); } }, V.neu);
+    const neu = el('button', { type: 'button', class: 'btn', 'data-key': 'verb:neu', disabled: verb === 'laedt', onclick: () => { verbMeldung = ''; verb = null; void ladeVerbindungen(); void ladeProgramme(); } }, V.neu);
     const meldung = verbMeldung ? el('div', { class: 'banner err', role: 'alert' }, verbMeldung) : null;
     if (!verb || verb === 'laedt') return [el('p', { class: 'muted' }, V.laedt)];
     if (verb.fehler) return [el('div', { class: 'banner err' }, `${V.fehler}: ${verb.fehler}`), neu];
@@ -1480,8 +1535,99 @@
       meldung,
       el('section', null, el('h2', null, V.titel), el('p', { class: 'kpi-sub' }, V.satz), gruppe(da, V.nichts)),
       el('section', null, el('h2', null, V.fehlt), gruppe(fehlt, V.alles)),
+      renderProgramme(),
       neu,
     ];
+  }
+
+  // KI-Programme aktualisieren und zurücknehmen (src/werkzeug-update.ts). Die Texte der Hersteller kommen nur als Textknoten hinein.
+  function renderProgramme() {
+    const P = T.programme;
+    const name = (n) => T.anbieterNamen[n] ?? n;
+    const kopf = [el('h2', null, P.titel), el('p', { class: 'kpi-sub' }, P.satz)];
+    if (progMeldung) kopf.push(el('div', { class: 'banner err', role: 'alert' }, progMeldung));
+    if (programme?.fehler) return el('section', null, kopf, el('div', { class: 'banner err' }, `${P.fehler}: ${programme.fehler}`));
+    if (!programme?.programme.length) return el('section', null, kopf, el('p', { class: 'muted' }, P.laedt));
+    const { auftrag: a, stoerung: st } = programme;
+    const knopf = (key, text, art, daten, cls = 'btn') => el('button', { type: 'button', class: cls, disabled: progSendet, 'data-key': `prog:${key}`, onclick: () => void sendeProgramm(art, daten) }, text);
+    const frei = !a && !st;
+    const neue = programme.programme.filter((w) => w.neuer && !w.hindernis).map((w) => ({ name: w.name, version: w.neueste }));
+    return el('section', null, kopf,
+      a ? el('div', { class: 'banner warn', role: 'status' }, el('span', null, el('strong', null, `${a.programme.map(name).join(', ')}: `), a.phase === 'laeuft' ? P.laeuft(name(a.aktuell)) : a.phase === 'prueft' ? P.prueft : P.grund[a.grund]),
+        a.phase === 'laeuft' ? null : [' ', knopf('abbrechen', P.abbrechen, 'abbrechen', {})]) : null,
+      st ? el('div', { class: `banner ${['fehlt', 'unlesbar'].includes(st.art) ? 'err' : 'warn'}`, role: 'status' }, P.stoerung[st.art](name(st.name)), ['fehlt', 'unlesbar'].includes(st.art) ? [' ', knopf('erneut', P.erneut, 'erneut', {})] : null) : null,
+      frei && neue.length > 1 ? el('div', { class: 'row-actions' }, knopf('alle', P.alle, 'aktualisieren', { programme: neue }, 'btn primary')) : null,
+      el('div', { class: 'karten verbindungen' }, programme.programme.map((w) => {
+        const e = w.ergebnis;
+        return el('div', { class: 'card karte' },
+          el('div', { class: 'row-head' }, el('h3', null, name(w.name)), el('span', { class: `pill ${w.neuer || !w.neueste ? 'warn' : 'ok'}` }, w.neuer ? P.neu : w.neueste ? P.aktuell : P.unklar)),
+          el('p', { class: 'kpi-sub' }, P.stand(w), w.neuer && neuer(w.neueste, w.geprueft) ? ` ${P.ungetestet}` : null, w.neueste ? null : ` ${P.unklarSatz}`),
+          e ? el('p', { class: ['fehler', 'zurueckgerollt'].includes(e.art) ? 'schlecht' : null }, P.ergebnis[e.art](e, fmtWann(e.am), P.warum[e.grund] ?? P.warum.fehler)) : null,
+          w.neuer ? neuesTeil(w) : null,
+          frei && !w.hindernis && w.neuer ? [
+            w.name === 'agy' ? el('p', { class: 'kpi-sub' }, P.agySatz) : null,
+            knopf(`neu:${w.name}`, w.name === 'agy' ? P.knopfAgy : P.knopf(w.neueste), 'aktualisieren', { programme: [{ name: w.name, version: w.neueste }] }, 'btn primary')] : null,
+          frei && !w.hindernis && w.vorige ? knopf(`zurueck:${w.name}`, P.zurueck(w.vorige), 'aktualisieren', { programme: [{ name: w.name, version: w.vorige }] }) : null,
+          w.hindernis && (w.neuer || w.vorige) ? [el('p', { class: 'kpi-sub' }, P.hindernis[w.hindernis] ?? P.hindernis.sonst), ['platz', 'fehlt'].includes(w.hindernis) ? null : el('code', null, w.befehl)] : null);
+      })));
+  }
+  // Geholt wird erst beim Aufklappen, je neuer Version einmal.
+  function neuesTeil(w) {
+    const P = T.programme;
+    const key = `${w.name} ${w.neueste}`;
+    const text = progNeues.get(key);
+    const d = klapp(`neues:${w.name}`, P.neues, text === null ? el('p', { class: 'schlecht' }, P.neuesFehler) : text === undefined || text === '…' ? el('p', { class: 'muted' }, P.neuesLaedt) : el('pre', null, text || P.neuesLeer));
+    d.addEventListener('toggle', () => { if (d.open && !progNeues.has(key)) void ladeNeues(w.name, key); });
+    return d;
+  }
+  async function ladeNeues(name, key) {
+    progNeues.set(key, '…');
+    try {
+      const res = await api('/api/werkzeuge/neues', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }), signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      progNeues.set(key, (await res.json()).text);
+    } catch {
+      progNeues.set(key, null);
+    }
+    if (aktTab() === 'verbindungen') render();
+  }
+  // Nachgefragt wird, solange ein Auftrag läuft, eine Störung offen ist oder der Dienst die Versionen noch liest; auch über seinen Neustart hinweg.
+  async function ladeProgramme() {
+    clearTimeout(progTimer);
+    if (!SCHREIBBAR || !schluessel || letzterStand?.dirigent?.demo) return;
+    let neu;
+    try {
+      const res = await api('/api/werkzeuge', { cache: 'no-store', signal: AbortSignal.timeout(60_000) });
+      const body = await res.json().catch(() => null);
+      // Nach dem Neustart gilt das Token dieser Seite nicht mehr: neu laden, dann steht das Ergebnis da.
+      if (res.status === 403 && programme?.auftrag) return window.location.reload();
+      if (!res.ok) throw new Error(body?.fehler ?? `HTTP ${res.status}`);
+      neu = body;
+    } catch (err) {
+      neu = programme?.auftrag ? programme : { fehler: err?.message ?? String(err) };
+    }
+    const anders = JSON.stringify(neu) !== JSON.stringify(programme);
+    programme = neu;
+    if (aktTab() !== 'verbindungen') return;
+    if (anders) render();
+    if (neu.auftrag || neu.stoerung || neu.programme?.length === 0) progTimer = setTimeout(() => void ladeProgramme(), 3000);
+  }
+  async function sendeProgramm(art, daten) {
+    if (progSendet) return;
+    progSendet = true;
+    progMeldung = '';
+    render();
+    try {
+      const res = await api(`/api/werkzeuge/${art}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten), signal: AbortSignal.timeout(120_000) });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.fehler ?? `HTTP ${res.status}`);
+    } catch (err) {
+      progMeldung = err?.message ?? String(err);
+    } finally {
+      progSendet = false;
+      render();
+      void ladeProgramme();
+    }
   }
 
   const anmeldungLaeuft = () => ['startet', 'wartet', 'prueft'].includes(verb?.anmeldung?.phase);
@@ -2226,11 +2372,11 @@
     meldungBeiBereichen = false;
     einstellungenMeldung = ''; // „Gespeichert“ gilt nur für die Seite, auf der gespeichert wurde
     if (mitEinstellungen(aktTab()) && SCHREIBBAR && !einstellungenDaten) void ladeEinstellungen();
-    if (aktTab() === 'verbindungen') void ladeVerbindungen();
+    if (aktTab() === 'verbindungen') { void ladeVerbindungen(); void ladeProgramme(); }
     render();
   });
 
   if (mitEinstellungen(aktTab()) && SCHREIBBAR) void ladeEinstellungen();
-  if (aktTab() === 'verbindungen') void ladeVerbindungen();
+  if (aktTab() === 'verbindungen') { void ladeVerbindungen(); void ladeProgramme(); }
   void holeStand();
 })();

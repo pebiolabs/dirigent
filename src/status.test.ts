@@ -197,7 +197,7 @@ test('Zweitmeinungen: alte Zeilen mit carbon zählen unter agy', () => {
 test('Werkzeug-Versionen: unverändert unter dirigent.werkzeuge; die Oberfläche kennt jeden Stand in beiden Sprachen, nur über el()', () => {
   const w = [{ name: 'git', version: '2.53.0', geprueft: '2.53.0', stand: 'ok' as const }];
   assert.deepEqual(standJson(leer, 0, ANZEIGE, '', '', w).dirigent.werkzeuge, w);
-  assert.equal(APP_JS.match(/werkzeuge: \{ titel: '[^']+', getestet: '[^']+', session: '[^']+', unbekannt: '[^']+', zu_alt: '[^']+' \}/g)?.length, 2);
+  assert.equal(APP_JS.match(/werkzeuge: \{ titel: '[^']+', getestet: '[^']+', session: '[^']+', unbekannt: '[^']+', zu_alt: '[^']+', neu: '[^']+' \}/g)?.length, 2);
   assert.doesNotMatch(APP_JS, /innerHTML|insertAdjacentHTML/);
 });
 

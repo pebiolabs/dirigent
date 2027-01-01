@@ -2,7 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.3.2] - 2026-12-27
+## [0.3.3] - 2027-01-01
+
+### Added
+
+- Update Claude Code, Codex and agy from the status page. The service looks for new versions once after the start and then daily (off with `[update] aktiv = false`) and shows them in the footer. Under “Connections” you see what is new, update one program or all with a click and go back to the previous version with a click. Nothing is ever updated without a click. dirigent waits until no session is running, keeps a local backup, checks the new version (version, logins, and for Claude that a hook still stops a command) and restores the previous one if a check fails or the service was stopped halfway. Programs installed in a way dirigent does not recognize get the command to copy instead of a button. `/stand.json` has the new field `neueste` in `dirigent.werkzeuge`.
+
+### Changed
+
+- Tested with Claude Code 2.1.358, Codex 0.180.0 and agy 1.6.7.
+
+## [0.3.2] - 2027-01-01
 
 ### Fixed
 

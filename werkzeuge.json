@@ -1,7 +1,7 @@
 {
-  "claude": { "geprueft": "2.1.355", "minimum": "2.1.295", "grund": "hook onFailure" },
-  "codex": { "geprueft": "0.178.0" },
-  "agy": { "geprueft": "1.6.1" },
+  "claude": { "geprueft": "2.1.358", "minimum": "2.1.295", "grund": "hook onFailure" },
+  "codex": { "geprueft": "0.180.0" },
+  "agy": { "geprueft": "1.6.7" },
   "gh": { "geprueft": "2.101.0" },
   "git": { "geprueft": "2.53.0", "minimum": "2.18", "grund": "git status --no-renames" },
   "bwrap": { "geprueft": "0.11.1" }

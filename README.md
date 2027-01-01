@@ -199,6 +199,8 @@ dirigent update --drain      # check the new version, let sessions finish, updat
 
 If the service is stopped, use `dirigent update`. Automatic updates are off. An error that shows only when the new version starts is not rolled back. After moving Node to another version, run `dirigent installieren --force`.
 
+The status page shows new versions of Claude Code, Codex and agy. Under "Connections" you apply them with a click and undo them with a click; dirigent waits until no session is running ([reference](docs/referenz.de.md#ki-programme-aktualisieren), in German).
+
 ## Limits of v0.3
 
 - One target repo per machine and user.

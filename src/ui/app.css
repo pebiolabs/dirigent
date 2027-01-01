@@ -176,6 +176,8 @@ meter.bar { width: 100%; height: 8px; display: block; margin: .25rem 0; }
 .verbindungen { align-items: start; }
 .verbindungen .karte > .kpi-sub { margin-top: 0; }
 .verbindungen .row-actions { margin-top: .4rem; }
+.row-actions + .verbindungen { margin-top: .6rem; }
+.verbindungen pre { max-height: 22rem; overflow: auto; margin: .4rem 0 0; }
 
 .zeilen { list-style: none; margin: 0; padding: 0; }
 .zeile { padding: .55rem 0; }

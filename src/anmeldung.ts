@@ -87,6 +87,7 @@ export type AnmeldungDeps = {
   konfig: () => Einstellungen; // frisch geladene, geprüfte WORKFLOW
   workflow: string; // ihr Pfad, für den Befehl im Terminalfenster
   modelle: Pick<ReturnType<typeof modellAngebot>, 'angebot' | 'prueferZustand'>;
+  gesperrt?: () => boolean; // Werkzeug-Update offen: Es ersetzt das Programm und startet den Dienst neu
   fristMs?: number;
   alsA?: typeof alsA;
   weg?: typeof ALS_A;
@@ -122,10 +123,14 @@ export function anmeldungen(deps: AnmeldungDeps) {
     } catch (err) { return (err as NodeJS.ErrnoException).code === 'ENOENT'; }
   }
 
+  const gemeldet = async (ziel: Ziel, e: Einstellungen) => (ziel === 'github' ? zustandAus(await frage(e, statusSkript('gh', 'auth status --hostname github.com')))
+    : ziel === 'claude-bau' ? zustandAus(await frage(e, statusSkript('claude', 'auth status')))
+      : d.modelle.prueferZustand(ziel, e));
+  // Alle Anmeldungen eines Programms, immer frisch: vor und nach seinem Update (werkzeug-update.ts).
+  const jeProgramm = (name: PrueferName, e: Einstellungen) => Promise.all(zieleVon(e).filter((z) => z === name || z === `${name}-bau`).map((z) => gemeldet(z, e)));
+
   async function zustand(ziel: Ziel, e: Einstellungen): Promise<ZielZustand> {
-    const z = ziel === 'github' ? zustandAus(await frage(e, statusSkript('gh', 'auth status --hostname github.com')))
-      : ziel === 'claude-bau' ? zustandAus(await frage(e, statusSkript('claude', 'auth status')))
-        : await d.modelle.prueferZustand(ziel, e);
+    const z = await gemeldet(ziel, e);
     if (z === 'bereit' || z === 'nicht_installiert') return z;
     return z === 'nicht_angemeldet' && await ohneAnmeldung(ziel, e) ? 'offen' : 'nicht_pruefbar';
   }
@@ -242,7 +247,7 @@ export function anmeldungen(deps: AnmeldungDeps) {
     const e = d.konfig();
     const ziel = zieleVon(e).find((z) => z === feld(body, 'ziel'));
     if (!ziel) throw new AktionFehler('Unbekanntes Ziel', 400);
-    if (laufend || ac.signal.aborted) throw new AktionFehler('Es läuft schon eine Anmeldung', 409);
+    if (laufend || ac.signal.aborted || d.gesperrt?.()) throw new AktionFehler('Es läuft schon eine Anmeldung oder ein Update', 409);
     // Sofort belegt, noch vor der Abfrage: Ein zweiter Klick startet nichts.
     const a: Laufend = { e, sicht: { id: randomBytes(16).toString('hex'), ziel, phase: 'startet', bis: new Date(Date.now() + d.fristMs).toISOString(), eingabe: mitEingabe(ziel) } };
     laufend = a;
@@ -283,7 +288,7 @@ export function anmeldungen(deps: AnmeldungDeps) {
     const e = d.konfig();
     const ziel = zieleVon(e).find((z) => z === feld(body, 'ziel'));
     if (!ziel) throw new AktionFehler('Unbekanntes Ziel', 400);
-    if ((fenster.get(ziel) ?? 0) > Date.now() || laufend?.sicht.ziel === ziel) throw new AktionFehler('Dafür ist schon ein Fenster oder eine Anmeldung offen', 409);
+    if ((fenster.get(ziel) ?? 0) > Date.now() || laufend?.sicht.ziel === ziel || d.gesperrt?.()) throw new AktionFehler('Dafür ist schon ein Fenster, eine Anmeldung oder ein Update offen', 409);
     fenster.set(ziel, Date.now() + FENSTER_SPERRE_MS);
     try {
       if (!(await terminalDa(fensterWeg(e)))) throw new Error('keine grafische Sitzung');
@@ -303,5 +308,5 @@ export function anmeldungen(deps: AnmeldungDeps) {
     laufend = null;
   }
 
-  return { lesen, starten, code, abbrechen, terminal, brichAb };
+  return { lesen, starten, code, abbrechen, terminal, jeProgramm, laeuft: () => !!laufend, brichAb };
 }

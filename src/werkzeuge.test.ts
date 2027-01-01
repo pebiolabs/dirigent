@@ -6,7 +6,7 @@ import { bewerte, WERKZEUGE } from './werkzeuge.ts';
 import { WORKFLOW } from '../test/konfig.ts';
 
 test('bewerte: echte Ausgabeformen je Werkzeug; gleich und älter ok, neuer neutral, unter dem Minimum zu_alt, ohne Version unbekannt', () => {
-  for (const [w, aus] of Object.entries({ claude: '2.1.355 (Claude Code)', codex: 'codex-cli 0.178.0', agy: '1.6.1\n', gh: 'gh version 2.101.0 (2026-09-15)\nhttps://github.com/cli/cli/releases/tag/v2.101.0', git: 'git version 2.53.0', bwrap: 'bubblewrap 0.11.1' })) {
+  for (const [w, aus] of Object.entries({ claude: '2.1.358 (Claude Code)', codex: 'codex-cli 0.180.0', agy: '1.6.7\n', gh: 'gh version 2.101.0 (2026-09-15)\nhttps://github.com/cli/cli/releases/tag/v2.101.0', git: 'git version 2.53.0', bwrap: 'bubblewrap 0.11.1' })) {
     assert.deepEqual(bewerte(w, aus), { name: w, version: WERKZEUGE[w].geprueft, geprueft: WERKZEUGE[w].geprueft, stand: 'ok' });
   }
   for (const [w, v, stand] of [['claude', '2.1.294', 'zu_alt'], ['claude', '2.0.999', 'zu_alt'], ['claude', '1.9.400', 'zu_alt'], ['claude', '2.1.295', 'ok'], ['claude', '2.2.0', 'neuer'], ['claude', '3.0.0', 'neuer'],

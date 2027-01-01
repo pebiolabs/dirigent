@@ -113,6 +113,20 @@ test('claude (Prüfer): Adresse in Stücken, Code auf stdin, danach verbunden; z
   await assert.rejects(v.starten({ ziel: 'claude' }), mitStatus(409)); // schon angemeldet
 });
 
+test('Anmeldung und Werkzeug-Update schließen sich aus: gesperrt startet nichts, laeuft() meldet eine offene Anmeldung', async () => {
+  let gesperrt = true;
+  const v = neu({ gesperrt: () => gesperrt });
+  await assert.rejects(v.starten({ ziel: 'claude' }), mitStatus(409));
+  await assert.rejects(v.terminal({ ziel: 'claude' }), mitStatus(409));
+  assert.ok(!v.laeuft() && !existsSync(join(D, 'enkel')));
+  gesperrt = false;
+  await v.starten({ ziel: 'claude' });
+  const a = await v.phase('wartet');
+  assert.equal(v.laeuft(), true);
+  await v.abbrechen({ id: a.id });
+  assert.equal(v.laeuft(), false);
+});
+
 test('falscher Code: abgelehnt, der Code steht in keiner Antwort, keinem Log und nicht in argv', async () => {
   const v = neu();
   const GEHEIM = 'nie-zeigen#4711';

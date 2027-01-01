@@ -177,7 +177,7 @@ const ORT = 'p=$(readlink -f -- "$(command -v "$1")") || exit 1; shift; r=1; for
 
 // Was hier als A startet, läuft außerhalb der Hülle: nur Programme, deren Ziel keine Session beschreiben kann (code/, Systemordner, für die
 // Anbieter auch ~/.local ohne den beschreibbaren pnpm-Speicher). Ein Link von ~/.local/bin nach außerhalb zählt als fehlendes Werkzeug.
-const festAufruf = (e: Einstellungen, w: string, ...auch: string[]) => alsA(e, 'sh', ['-c', ORT, 'sh', w, ...['/usr', '/bin', '/opt', bereich(e).code, ...auch].map((d) => `+${d}`),
+export const festAufruf = (e: Einstellungen, w: string, ...auch: string[]) => alsA(e, 'sh', ['-c', ORT, 'sh', w, ...['/usr', '/bin', '/opt', bereich(e).code, ...auch].map((d) => `+${d}`),
   ...[join(bereich(e).agent, '.local/share/pnpm'), ...(e.isolation_pfade ?? [])].map((d) => `-${d}`)]);
 
 // Versionen der genutzten Werkzeuge für die Status-Seite, einmal beim Dienststart (main.ts): die des Dienstes direkt, mit als_benutzer dazu die von

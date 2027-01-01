@@ -14,6 +14,7 @@ import { ladeWorkflow, rollenVon, type RolleKonfig } from './config.ts';
 import { bereinigeFuerJson, beschreibungVon as bv, dirigent, gueltigeFreigaben, liesAblage, summeLaeufe, verarbeite, type Tracker } from './dirigent.ts';
 import { freigabenVon as fa, planJa as pf } from '../test/freigaben.ts';
 import { KOPF } from '../test/konfig.ts';
+import { TEXTE } from './texte.ts';
 import type { Kommentar, Ticket } from './youtrack.ts';
 import { arbeitsPhase, schreibeZustand, type Zustand } from './zustand.ts';
 
@@ -3134,6 +3135,26 @@ test('Stufe 11: Getrennte Drain-Gründe (drainUpdate vs. drainManuell) und updat
   assert.equal(d.entleert(), true);
   await d.tick();
   assert.equal(f.t['PROJ-1101'].status, 'Ready');
+});
+
+test('Werkzeug-Update als eigener Drain-Grund: ohne Auftrag bleiben drain, entleert und drainGrund wie bisher; mit Auftrag startet nichts', async () => {
+  const f = fake({ 'PROJ-1102': 'Ready' });
+  let w: { programme: string; art: 'sessions' } | null = null;
+  const d = dirigent({ yt: f.yt, workflow, claude, gh: ghFake().gh, git: ghFake().git, scopes: () => [], werkzeugDrain: () => w });
+  assert.deepEqual([d.drainGrund(), d.entleert(), d.standDetail().drain, d.standDetail().startBlocker], [null, false, false, []]);
+  d.hebeWerkzeugDrainAuf();
+  d.drain();
+  assert.deepEqual([d.drainGrund(), d.entleert()], ['manuell', true]);
+  assert.deepEqual(d.standDetail().startBlocker, [TEXTE.de.drain(0)]);
+
+  w = { programme: 'claude, codex', art: 'sessions' };
+  d.drain('werkzeug');
+  assert.deepEqual([d.drainGrund(), d.entleert(), d.standDetail().startBlocker], ['werkzeug', true, [TEXTE.de.werkzeugDrain('claude, codex', 'sessions')]]);
+  await d.tick();
+  assert.equal(f.t['PROJ-1102'].status, 'Ready');
+  // Abbrechen nimmt nur diesen Grund weg, ein manueller Drain bleibt.
+  d.hebeWerkzeugDrainAuf();
+  assert.deepEqual([d.drainGrund(), d.entleert()], ['manuell', true]);
 });
 
 // Test-DB: gescheiterte Stopps laufen in JEDEM Takt (nicht nur mit schritt4 bei n % 20 === 0). Ohne offenen Stopp (immer ohne testdb)
