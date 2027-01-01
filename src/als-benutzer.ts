@@ -356,9 +356,9 @@ export const entferneExport = (e: E & Pick<Einstellungen, 'tracker'>, t: string)
 // Scopes von A (Sessions, Aufbau/Test-DB): Liste, Stop, Probe und cgroup nur über A's systemctl/systemd-run.
 // Der Scope-Name endet bei als_benutzer auf -<code-hash> (zeigt, auf welchem Stand eine Session läuft). Alte code/-Stände löscht der Dienst
 // erst, wenn A gar keinen Scope mehr hat (main.ts). null = Stand unbekannt (dann nichts starten und nichts löschen).
-export async function scopesA(e: E, praefix = 'dirigent-'): Promise<string[] | null> {
+export async function scopesA(e: E, praefix = 'dirigent-', stand = 'active'): Promise<string[] | null> {
   try {
-    return (await laufAlsA(alsA(e, 'systemctl', ['--user', 'list-units', '--type=scope', '--state=active', '--plain', '--no-legend', `${praefix}*`]), undefined, 10_000))
+    return (await laufAlsA(alsA(e, 'systemctl', ['--user', 'list-units', '--type=scope', `--state=${stand}`, '--plain', '--no-legend', `${praefix}*`]), undefined, 10_000))
       .split('\n').map((z) => z.trim().split(/\s+/)[0]).filter(Boolean);
   } catch { return null; }
 }

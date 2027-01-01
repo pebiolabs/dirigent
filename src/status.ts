@@ -553,6 +553,12 @@ export function httpHandler(o: {
   anmeldungCode?: (body: unknown) => Promise<unknown>;
   anmeldungAbbrechen?: (body: unknown) => Promise<unknown>;
   anmeldungTerminal?: (body: unknown) => Promise<unknown>;
+  // Programme aktualisieren (src/werkzeug-update.ts), nur lokal injiziert, in der Demo nicht
+  werkzeugeLesen?: () => Promise<unknown>;
+  werkzeugeNeues?: (body: unknown) => Promise<unknown>;
+  werkzeugeAktualisieren?: (body: unknown) => Promise<unknown>;
+  werkzeugeAbbrechen?: (body: unknown) => Promise<unknown>;
+  werkzeugeErneut?: (body: unknown) => Promise<unknown>;
   updatePruefen?: () => Promise<unknown> | unknown;
   updateStarten?: () => Promise<unknown> | unknown;
   // Nur bei tracker.typ = "datei" oder "github" injiziert (main.ts); sonst 404. ticket (Start/Modus/Abbruch) nur bei github.
@@ -672,6 +678,10 @@ export function httpHandler(o: {
         da: !!o.verbindungenLesen,
         lauf: () => Promise.resolve().then(o.verbindungenLesen!).then((erg) => sendJson(200, erg), () => sendJson(500, { fehler: 'Verbindungen nicht lesbar' })),
       },
+      'GET /api/werkzeuge': {
+        da: !!o.werkzeugeLesen,
+        lauf: () => Promise.resolve().then(o.werkzeugeLesen!).then((erg) => sendJson(200, erg), () => sendJson(500, { fehler: 'Programme nicht lesbar' })),
+      },
       'POST /api/einstellungen': {
         da: !!o.einstellungenSpeichern,
         // Body sofort bei Eingang mit Limit & Timeout lesen, dann nur das Speichern serialisieren.
@@ -724,7 +734,8 @@ export function httpHandler(o: {
         da: !!o.offen,
         lauf: () => Promise.resolve().then(o.offen!).then((erg) => sendJson(200, erg), () => sendJson(500, { fehler: 'Offene Fragen nicht lesbar' })),
       },
-      ...Object.fromEntries(([['aktion', o.aktion], ['ticket', o.ticket], ['verbindungen/start', o.anmeldungStarten], ['verbindungen/code', o.anmeldungCode], ['verbindungen/abbruch', o.anmeldungAbbrechen], ['verbindungen/terminal', o.anmeldungTerminal]] as const).map(([name, fn]) => [`POST /api/${name}`, {
+      ...Object.fromEntries(([['aktion', o.aktion], ['ticket', o.ticket], ['verbindungen/start', o.anmeldungStarten], ['verbindungen/code', o.anmeldungCode], ['verbindungen/abbruch', o.anmeldungAbbrechen], ['verbindungen/terminal', o.anmeldungTerminal],
+        ['werkzeuge/neues', o.werkzeugeNeues], ['werkzeuge/aktualisieren', o.werkzeugeAktualisieren], ['werkzeuge/abbrechen', o.werkzeugeAbbrechen], ['werkzeuge/erneut', o.werkzeugeErneut]] as const).map(([name, fn]) => [`POST /api/${name}`, {
         da: !!fn,
         lauf: async () => {
           try {

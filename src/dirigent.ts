@@ -15,13 +15,14 @@ import { bekannteSecretWerte, bereinigeBenachrichtigung, erstelleBenachrichtiger
 import { AuszugFehler } from './auszug.ts';
 import { bereinigeGeheimnisse, bereinigeKommentar } from './bereinige.ts';
 import { befehl, liesSicher, merkeTokenNamen, schreibeAtomar } from './prozess.ts';
-import { basisZweig, gesperrteWorkflowEnvs, ladeWorkflow, pruefungMin, rollenVon, ticketMuster, type RolleKonfig } from './config.ts';
+import { basisZweig, gesperrteWorkflowEnvs, ladeWorkflow, pruefungMin, rollenVon, ticketMuster, type RolleKonfig, type Einstellungen } from './config.ts';
 import { gleicherPruefer, planMarke, prueferHinweise, prueferKetten, prueferName, reviewMarkdown, reviewStatistik, type ReviewBewertung } from './pruefer.ts';
 import { arbeitsbaum, geaendert } from './hook.ts';
 import { scopeProzesse, starteLauf, type Lauf, type LimitInfo } from './lauf.ts';
 import { bewerteLimitBremse, frischeFenster, fuegeFensterEin, ladeLimitDatei, schwellenVon, speichereLimitDatei, vereineFensterMit, type LimitBremseStand } from './limit.ts';
 import { deploymentArgs, deploymentEintraege, gruenerEintrag, laufArgs, laufEintraege, type Eintrag as Deploy } from './staging.ts';
 import type { UpdateStand } from './update.ts';
+import type { WerkzeugDrain } from './werkzeug-update.ts';
 import { bereichVon, festerBereich, ladeZonen as zonenVon, moeglicheBereiche, prueflisten, zonenAus, NIE_FREIGEBBAR, type Pruefliste, type Zone } from './stoppzonen.ts';
 import { TEXTE, V, istFrage, istHalt, istWarten, type Texte } from './texte.ts';
 import type { Kommentar, Ticket, Vorgaenger } from './youtrack.ts';
@@ -210,17 +211,25 @@ export const summeLaeufe = (zeilen: string[]): [number, number] => {
 const gb = (n: number | null) => (n === null ? null : Math.round(n * 100) / 100);
 
 // Scopes laufender Sessions (dirigent-<ticket>-<ms>.scope), auch verwaiste aus einem früheren Prozess; bei unbekanntem Stand nichts löschen.
-const scopesAusSystemd = async (praefix = 'dirigent-') => {
+const scopesAusSystemd = async (praefix = 'dirigent-', stand = 'active') => {
   try {
-    return (await befehl('systemctl', ['--user', 'list-units', '--type=scope', '--state=active', '--plain', '--no-legend', `${praefix}*`], process.cwd(), 10_000))
+    return (await befehl('systemctl', ['--user', 'list-units', '--type=scope', `--state=${stand}`, '--plain', '--no-legend', `${praefix}*`], process.cwd(), 10_000))
       .split('\n').map((z) => z.trim().split(/\s+/)[0]).filter(Boolean);
   } catch { return null; }
 };
 
+// Alles, worin noch ein Prozess von dirigent leben kann, auch beim Beginnen und Beenden (werkzeug-update.ts). Mit Session-Benutzer auch die eigenen:
+// Ältere Sessions oder eine Anmeldung können dort noch laufen. null = unbekannt.
+export async function belegteScopes(e: Pick<Einstellungen, 'als_benutzer' | 'agent_bereich'>): Promise<string[] | null> {
+  const stand = 'active,activating,deactivating';
+  const [eigene, seine] = await Promise.all([scopesAusSystemd('dirigent-', stand), e.als_benutzer ? scopesA(e, 'dirigent-', stand) : []]);
+  return eigene && seine && [...eigene, ...seine];
+}
+
 // Stand des laufenden dirigent, einmal beim Laden; steht in jeder Zeile von verbrauch.jsonl.
 const SHA = (() => { try { return execFileSync('git', ['-C', dirname(fileURLToPath(import.meta.url)), 'rev-parse', '--short', 'HEAD'], { timeout: 15_000, killSignal: 'SIGKILL', encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return '?'; } })();
 
-export function dirigent(o: { yt: Tracker; workflow: string; initial?: ReturnType<typeof ladeWorkflow>; claude?: string[]; codex?: string[]; planerLauf?: string[]; codeReview?: typeof codeReview; jetzt?: () => number; gh?: (args: string[]) => string | Promise<string>; git?: (args: string[]) => string | Promise<string>; ramGb?: () => number; ghPauseMs?: number; scopes?: () => string[] | null | Promise<string[] | null>; alsFehler?: string; phaseGeaendert?: (ticket: string, phase: Phase) => void | Promise<void>; holen?: typeof fetch; desktopBenachrichtigung?: DesktopFn; link?: (id: string) => string; updateStand?: () => UpdateStand | null; wegA?: AWeg }) {
+export function dirigent(o: { yt: Tracker; workflow: string; initial?: ReturnType<typeof ladeWorkflow>; claude?: string[]; codex?: string[]; planerLauf?: string[]; codeReview?: typeof codeReview; jetzt?: () => number; gh?: (args: string[]) => string | Promise<string>; git?: (args: string[]) => string | Promise<string>; ramGb?: () => number; ghPauseMs?: number; scopes?: () => string[] | null | Promise<string[] | null>; alsFehler?: string; phaseGeaendert?: (ticket: string, phase: Phase) => void | Promise<void>; holen?: typeof fetch; desktopBenachrichtigung?: DesktopFn; link?: (id: string) => string; updateStand?: () => UpdateStand | null; werkzeugDrain?: () => WerkzeugDrain | null; wegA?: AWeg }) {
   const jetzt = o.jetzt ?? Date.now;
   // Bei als_benutzer laufen alle Sessions als A: nur dessen Scopes zählen.
   const scopes = o.scopes ?? (() => (e().als_benutzer ? scopesA(e(), scopePraefix()) : scopesAusSystemd(scopePraefix())));
@@ -303,10 +312,17 @@ export function dirigent(o: { yt: Tracker; workflow: string; initial?: ReturnTyp
   const gestartetAm = jetzt();
   let letzterTickAm: number | null = null;
   let trackerZuletztOkAm: number | null = null;
-  // Sanfter Neustart (SIGUSR2): keine neuen Starts, laufende Sessions laufen fertig; Update-Drain getrennt verfolgt.
+  // Sanfter Neustart (SIGUSR2): keine neuen Starts, laufende Sessions laufen fertig; Update-Drain und Werkzeug-Update getrennt verfolgt.
   let drainManuell = false;
   let drainUpdate = false;
-  const istDrain = () => drainManuell || drainUpdate;
+  let drainWerkzeug = false;
+  const istDrain = () => drainManuell || drainUpdate || drainWerkzeug;
+  const drainMeldung = () => {
+    const up = o.updateStand?.(), w = o.werkzeugDrain?.();
+    if (drainUpdate && up?.ziel_sha) return T().updateDrain(up.ziel_sha.slice(0, 8));
+    if (drainWerkzeug && w) return T().werkzeugDrain(w.programme, w.art);
+    return istDrain() ? T().drain(laeufe.size) : '';
+  };
   let imTick = false;
   let wf = o.initial;
   let wfFehler = '';
@@ -2109,11 +2125,7 @@ export function dirigent(o: { yt: Tracker; workflow: string; initial?: ReturnTyp
           .sort((x, y) => y.seit - x.seit),
         wartend: wartend.map((t) => ({ ticket: t.id, titel: t.titel, status: t.status })).sort((x, y) => Number(y.status === wf?.e.tracker.blockiert) - Number(x.status === wf?.e.tracker.blockiert)),
         meldungen: [
-          (() => {
-            const up = o.updateStand?.();
-            if (drainUpdate && up?.ziel_sha) return T().updateDrain(up.ziel_sha.slice(0, 8));
-            return istDrain() ? T().drain(laeufe.size) : '';
-          })(),
+          drainMeldung(),
           pauseBis > jetzt() ? T().pause(pauseBis) : '',
           wfFehler ? T().wfUngueltig(wfFehler) : '',
           platz,
@@ -2130,16 +2142,13 @@ export function dirigent(o: { yt: Tracker; workflow: string; initial?: ReturnTyp
       const bremse = aktuelleBremse();
       const pausiert = pauseBis > jetzt();
       const up = o.updateStand?.() ?? null;
-      const drainMeldung = drainUpdate && up?.ziel_sha
-        ? T().updateDrain(up.ziel_sha.slice(0, 8))
-        : istDrain() ? T().drain(laeufe.size) : '';
       const updateHinweis = up?.status === 'rollback' && up.fehler
         ? T().updateRollback(up.fehler)
         : up?.status === 'rollback_fehler' && up.fehler
           ? T().updateFehler(up.fehler)
           : '';
       const startBlocker = [
-        drainMeldung,
+        drainMeldung(),
         pausiert ? T().pause(pauseBis) : '',
         !pausiert && bremse.stufe === 'stopp' ? T().limitBremseStopp(limitGrundText(bremse.ausloeser), bremse.bis) : '',
         wfFehler ? T().wfUngueltig(bereinigeFuerJson(wfFehler)) : '',
@@ -2329,12 +2338,14 @@ export function dirigent(o: { yt: Tracker; workflow: string; initial?: ReturnTyp
     },
 
     aktuelleKonfig: () => wf?.e ?? null,
-    drain(grund: 'manuell' | 'update' = 'manuell') {
+    drain(grund: 'manuell' | 'update' | 'werkzeug' = 'manuell') {
       if (grund === 'update') drainUpdate = true;
+      else if (grund === 'werkzeug') drainWerkzeug = true;
       else drainManuell = true;
     },
     hebeUpdateDrainAuf() { drainUpdate = false; },
-    drainGrund: (): 'manuell' | 'update' | null => (drainUpdate ? 'update' : drainManuell ? 'manuell' : null),
+    hebeWerkzeugDrainAuf() { drainWerkzeug = false; },
+    drainGrund: (): 'manuell' | 'update' | 'werkzeug' | null => (drainUpdate ? 'update' : drainWerkzeug ? 'werkzeug' : drainManuell ? 'manuell' : null),
     // Erst wenn auch ausgewertet: ein beendeter, aber nicht ausgewerteter Lauf hängt noch in laeufe.
     // Auch eine laufende PR-Prüfung erst fertig werden lassen und übernehmen, sonst wäre sie umsonst und liefe nach dem Neustart noch einmal.
     entleert: () => istDrain() && laeufe.size === 0 && !pruefLauf,

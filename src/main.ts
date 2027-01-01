@@ -148,7 +148,7 @@ const [
   { anmeldungen },
   { sperreZustand },
   { gesperrteWorkflowEnvs, ladeWorkflow },
-  { dirigent },
+  { belegteScopes, dirigent },
   { kapazitaetsVorschlag, liesBereiche, liesEinstellungen, speichereEinstellungen },
   { pruefeDockerSperre },
   { modellAngebot },
@@ -158,6 +158,7 @@ const [
   { httpHandler, standJson, UpdateKonfliktFehler },
   { deployZiele, ghIn },
   { behaltenNachSuche, pruefeKandidat, pruefeUpdate, uebernehmeUpdateAuftrag, updateOptionenVon, updateStandBeimStart, wendeUpdateAn },
+  { werkzeugUpdate },
   { youtrack },
 ] = await Promise.all([
   import('./anmeldung.ts'),
@@ -173,6 +174,7 @@ const [
   import('./status.ts'),
   import('./staging.ts'),
   import('./update.ts'),
+  import('./werkzeug-update.ts'),
   import('./youtrack.ts'),
 ]);
 
@@ -247,6 +249,7 @@ const speichereUp = () => {
   try { speichereUpdateStand(updateDatei, updateStand); } catch {}
 };
 
+let wz: ReturnType<typeof werkzeugUpdate> | null = null; // Programme aktualisieren; in der Demo nie
 const d = dirigent({
   yt,
   workflow,
@@ -255,6 +258,7 @@ const d = dirigent({
   claude: demoClaude,
   alsFehler,
   updateStand: () => updateStand,
+  werkzeugDrain: () => wz?.drainStand() ?? null,
   phaseGeaendert: spiegeln ? (t, p) => ytYoutrack!.setzePhase(t, p) : undefined,
 });
 
@@ -294,7 +298,7 @@ async function sucheVonSelbst(): Promise<UpdateStand> {
 }
 
 async function starteUpdateDrain(o: { erwarteteZielSha?: string; mitTests?: boolean; vonSelbst?: boolean } = {}): Promise<UpdateStand> {
-  if (updateLaeuft()) {
+  if (updateLaeuft() || wz?.belegt()) {
     throw new UpdateKonfliktFehler('Update-Prüfung oder Drain läuft bereits', 409);
   }
   upZustand.reserviert = true;
@@ -357,9 +361,23 @@ let fehlgeschlagenUpdateSha: string | null = null;
 const anzeige = { sprache: start.sprache, zeitzone: start.zeitzone, link: yt.link, blockiert: start.tracker.blockiert, review: start.tracker.review, ...(demo ? { demo: true } : {}) };
 const csrfToken = randomBytes(32).toString('hex');
 const modelle = modellAngebot();
-const verbindungen = anmeldungen({ konfig: () => ladeWorkflow(workflow).e, workflow, modelle });
+const verbindungen = anmeldungen({ konfig: () => ladeWorkflow(workflow).e, workflow, modelle, gesperrt: () => !!wz?.belegt() });
 let werkzeuge: WerkzeugStand[] | null = null;
-const jsonSnapshot = () => standJson(d.standDetail(), Date.now(), anzeige, d.verbrauch(), d.evals(), werkzeuge);
+if (!demo) {
+  wz = werkzeugUpdate({
+    konfig: () => d.aktuelleKonfig() ?? start,
+    datei: join(start.worktrees, '.dirigent', 'werkzeug-update.json'),
+    werkzeuge: () => werkzeuge,
+    andereLaeuft: () => updateLaeuft() || verbindungen.laeuft(),
+    drain: () => d.drain('werkzeug'),
+    hebeDrainAuf: d.hebeWerkzeugDrainAuf,
+    anmeldung: verbindungen.jeProgramm,
+    scopes: belegteScopes,
+    log,
+  });
+}
+const werkzeugeMitNeuesten = () => werkzeuge && werkzeuge.map((w) => ({ ...w, neueste: wz?.neueste(w.name) ?? null }));
+const jsonSnapshot = () => standJson(d.standDetail(), Date.now(), anzeige, d.verbrauch(), d.evals(), werkzeugeMitNeuesten());
 // Schreibend nur über Loopback mit CSRF-Token + Host-/Origin-Prüfung + Schlüssel; status_hosts bleiben strikt schreibgeschützt.
 // Am Schlüssel scheitert der Start nie: ohne ihn bleibt nur /api/ gesperrt (Warnung im Log).
 const schluessel = schluesselBeimStart(start.worktrees, log);
@@ -402,6 +420,11 @@ const bedieneLokal: Parameters<typeof createServer>[1] = httpHandler({
     anmeldungCode: verbindungen.code,
     anmeldungAbbrechen: verbindungen.abbrechen,
     anmeldungTerminal: verbindungen.terminal,
+    werkzeugeLesen: wz!.lesen,
+    werkzeugeNeues: wz!.neues,
+    werkzeugeAktualisieren: wz!.aktualisieren,
+    werkzeugeAbbrechen: wz!.abbrechen,
+    werkzeugeErneut: wz!.erneut,
     updatePruefen: async () => {
       if (updateLaeuft()) throw new UpdateKonfliktFehler('Ein Update läuft gerade', 409); // die Suche überschriebe seinen Stand
       return { update: await pruefeUpdateJetzt() };
@@ -451,8 +474,11 @@ for (const h of start.status_hosts ?? []) void weitere(h);
 
 const stopp = async () => {
   laeuft = false;
-  modelle.brichAb();
-  verbindungen.brichAb();
+  // Ein laufendes Werkzeug-Update prüft zuletzt die Anmeldungen: abgebrochen sähe das wie eine verlorene Anmeldung aus. Beim Exit enden sie ohnehin.
+  if (!wz?.hatAuftrag()) {
+    modelle.brichAb();
+    verbindungen.brichAb();
+  }
   log('Beende …');
   await schleife;
   while (upZustand.inApply) await warte(200);
@@ -463,6 +489,7 @@ const stopp = async () => {
 process.once('SIGTERM', stopp);
 process.once('SIGINT', stopp);
 // Sanfter Neustart: ohne gültigen update-auftrag klassischer Drain -> Exit 0; mit Auftrag erst Selbstprüfung + Apply nach Drain.
+let manuellerDrain = false;
 process.on('SIGUSR2', () => {
   const auftrag = demo ? null : uebernehmeUpdateAuftrag(auftragPfad, { instanz: instanzId, dirigentDir: DIRIGENT_DIR, workflow }); // Demo: nur Drain
   if (auftrag) {
@@ -473,23 +500,30 @@ process.on('SIGUSR2', () => {
     return;
   }
   log('SIGUSR2: Drain, Neustart sobald keine Session mehr läuft');
+  manuellerDrain = true;
   d.drain('manuell');
 });
 
 // Versionen der Werkzeuge für die Status-Seite: einmal je Start, im Hintergrund, je Abfrage mit Frist; hält den Start nie auf. Nie je Takt.
 // Die Demo nutzt einen claude-Ersatz und fragt nichts ab.
-if (!demo) {
-  void import('./doctor.ts').then((m) => m.werkzeugVersionen(start)).then((w) => { werkzeuge = w; })
-    .catch((err) => log(`Werkzeug-Versionen nicht lesbar: ${(err as Error).message.split('\n')[0]}`));
-}
+const liesVersionen = () => import('./doctor.ts').then((m) => m.werkzeugVersionen(start)).then((w) => { werkzeuge = w; })
+  .catch((err) => log(`Werkzeug-Versionen nicht lesbar: ${(err as Error).message.split('\n')[0]}`));
 
 const schleife = (async () => {
   log(`dirigent läuft, Status auf http://127.0.0.1:${port}/`);
   if (demo) console.log(demo.hinweis);
+  // Ein abgebrochenes Werkzeug-Update vor dem ersten Takt zurücknehmen; solange das nicht gelingt, hält der Drain neue Sessions auf.
+  await wz?.stelleWiederHer();
+  if (!demo) void liesVersionen();
   while (laeuft) {
+    if (wz?.gestoert()) {
+      await wz.stelleWiederHer();
+      if (!wz.gestoert()) void liesVersionen();
+    }
     try { await d.tick(); } catch (err) { log(`Tick-Fehler: ${(err as Error).message}`); }
     const aktKonfig = updateKonfig();
     const upOpt = updateOptionenVon(aktKonfig);
+    if (upOpt.aktiv) void wz?.suche();
     if (
       !demo &&
       upOpt.aktiv &&
@@ -554,7 +588,13 @@ const schleife = (async () => {
           gibFrei();
           process.exit(0);
         }
-      } else {
+      } else if (wz?.hatAuftrag()) {
+        if (await wz.einspielen(() => laeuft)) {
+          log('Werkzeug-Update beendet, beende für den Neustart');
+          gibFrei();
+          process.exit(0);
+        }
+      } else if (!wz?.gestoert() || manuellerDrain) {
         log('Drain fertig, beende für den Neustart');
         gibFrei();
         process.exit(0);

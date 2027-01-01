@@ -14,6 +14,7 @@ Nachschlagewerk zu allen Einzelheiten. Einstieg, Installation und erstes Ticket 
 - [Ausprobieren ohne YouTrack/GitHub](#ausprobieren-ohne-youtrackgithub)
 - [Start und Stopp](#start-und-stopp)
 - [Updates beim Drain mit Selbstprüfung](#updates-beim-drain-mit-selbstprüfung)
+- [KI-Programme aktualisieren](#ki-programme-aktualisieren)
 - [Ein Ticket starten](#ein-ticket-starten)
 - [YouTrack-App einrichten (optional)](#youtrack-app-einrichten-optional)
 - [Reihenfolge: Nachrücker über „depends on“](#reihenfolge-nachrücker-über-depends-on)
@@ -173,6 +174,26 @@ dirigent update                        # direkt aktualisieren, nur bei gestoppte
 **Ablauf & Sicherheitsgrenzen:** Vor jedem Drain prüft dirigent die gepinnte Fast-Forward-SHA in einem temporären Worktree (`git worktree add --detach`) ohne Hooks/Skripte (`core.hooksPath=/dev/null`, `--ignore-scripts`, ohne `.pnpmfile.cjs`) und mit minimaler Umgebung (strikt ohne `YOUTRACK_TOKEN`, `GH_TOKEN`, SSH-Socket, `NODE_OPTIONS` oder Webhook-Secrets; Pakete installiert es dort jedes Mal frisch, dafür braucht es die npm-Registry; `'check'` in `bwrap --unshare-net`, `doctor --selbstpruefung` ohne Secrets). Erst wenn alle aktiven Sessions beendet und ausgewertet sind (`entleert()`), erfolgt ein erneuter Sauberkeits-/Revisions-/SHA-Recheck (Abbruch hier lässt lokale Änderungen unberührt), danach das transaktionale `git merge --ff-only` mit frisch installiertem `node_modules`, Rollback-Sicherung des alten und Abschluss-Smoke-Check. Scheitert Apply oder Smoke-Check (oder wurde eine Transaktion per Crash unterbrochen), rollt dirigent atomar auf `altSha` zurück; schlägt auch der Rollback fehl, beendet sich der Dienst fail-closed (Exit 1). Vertrauensgrenze bleibt das konfigurierte Remote-Repository (`[update].remote`).
 
 Von Hand nur aktualisieren, wenn keine Session läuft: Ohne Session-Benutzer zeigt der Hook laufender Sessions auf den Checkout des Dienstes. Wechseln dort gerade Dateien, kann ein einzelner Aufruf einer Session gesperrt werden (sie wiederholt ihn); der eingebaute Update-Weg wartet deshalb, bis keine Session mehr läuft.
+
+## KI-Programme aktualisieren
+
+Claude Code, Codex und agy aktualisierst du auf der Status-Seite unter „Verbindungen“, einzeln oder mit „Alle aktualisieren“. Ohne Klick ändert dirigent nichts daran.
+
+**Suchen.** Nach dem Start und dann täglich (nach einem Fehler stündlich) fragt der Dienst für jedes genutzte Programm die neueste Version ab: Claude bei `downloads.claude.ai`, Codex bei `registry.npmjs.org`, agy mit `agy changelog`. `[update] aktiv = false` schaltet das ab. „Was ist neu“ holt die Änderungen des Herstellers erst beim Aufklappen; bei Codex fehlen dabei Fehlerkorrekturen zwischen zwei Nebenversionen.
+
+**Ablauf.** Nach dem Klick startet nichts Neues mehr. Sind alle Sessions ausgewertet und läuft kein Scope `dirigent-*` mehr, geht es je Programm nacheinander:
+
+1. Sichern, als Kopie neben der Installation (`.dirigent-sicherung-<name>`, je nach Programm 330 bis 430 MB). Ist dafür und für `min_frei_gb` zu wenig Platz, startet nichts.
+2. Einspielen: `claude install <version>`, `npm install -g --prefix … @openai/codex@<version>` oder `agy update` (kennt nur die neueste Version). Die Installer laufen mit knapper Umgebung ohne Tokens und ohne Proxy-Variablen; hinter einem Firmen-Proxy aktualisierst du von Hand.
+3. Prüfen: Version, Anmeldungen nicht schlechter als vorher und bei Claude eine Hook-Probe: Ein nachgebauter API-Server auf 127.0.0.1 verlangt einen Befehl, und der Hook muss ihn anhalten, auch wenn er abstürzt oder fehlt. Das kostet kein Kontingent.
+
+Scheitert etwas, kommt die Sicherung zurück, und der Rest der Liste bleibt, wie er ist. Danach beendet sich der Dienst, systemd startet ihn neu, und das Ergebnis steht auf der Karte. Solange gewartet wird, geht „Abbrechen“.
+
+**Zurück.** Je Programm bleibt genau eine vorige Version gesichert. „Zurück auf …“ stellt sie ohne Netz wieder her, auf demselben Weg; danach ist sie keine Sicherung mehr.
+
+**Abbruch mittendrin.** Der Stand steht in `<worktrees>/.dirigent/werkzeug-update.json`, bevor sich etwas ändert. Endet der Dienst während des Einspielens, stellt der nächste Start die vorige Version vor dem ersten Takt wieder her. Gelingt das nicht, startet keine Session, bis „Erneut versuchen“ klappt; der Grund steht im Journal. Ist die Datei selbst beschädigt, startet ebenfalls nichts: Prüfe die drei Programme mit `--version`, spiele fehlende neu ein, lösche die Datei und klicke „Erneut versuchen“.
+
+**Ohne Knopf.** Erkannt werden Claude unter `~/.local/share/claude/versions` mit dem Link `~/.local/bin/claude`, Codex als npm-Paket mit Präfix im HOME und agy als einzelne Datei im HOME, jeweils als erster Treffer im PATH des Dienstes. Sonst zeigt die Karte den Befehl zum Kopieren. gh, git und bwrap kommen vom System und bleiben Anzeige. Mit `session_benutzer` gehören die Programme diesem Benutzer, und alle Schritte laufen als er, die ändernden in einem Scope `dirigent-werkzeug-…`.
 
 ## Ein Ticket starten
 
@@ -377,7 +398,7 @@ Aus gemessenen `rate_limit_event`-Signalen (`five_hour`, `seven_day` …) drosse
 
 In `/stand.json` stehen dafür `dirigent.staging_aktiv`, `schritt` (je Lauf und je wartendem Ticket, `null` ohne lesbaren Datensatz), `laeufe[].taetigkeit` und in `auswertung.tage_7[]` die Werte `fertig`, `laeufe`, `tokens_summe`, `kosten_usd` und `kosten_laeufe` (nicht gemessen = `null`).
 
-**Verbindungen.** Oben steht, was verbunden ist oder schon eine Anmeldung hat, unter „+ Verbinden“ der Rest. Die Zustände fragt dirigent nur beim Öffnen der Seite ab (`gh auth status`, `claude auth status`, `codex login status`, `agy login --status`), nie im Takt. Mit `session_benutzer` gelten Claude, Codex und agy für diesen Benutzer. Ohne ihn hat Claude zwei Karten: „plant und baut“ (dein HOME) und „prüft“ (Prüfer-Heim); Codex und agy melden sich im Prüfer-Heim an. YouTrack und das lokale Modell sind nur Anzeige. In der Demo und über `status_hosts` zeigt die Seite nur einen Hinweis.
+**Verbindungen.** Oben steht, was verbunden ist oder schon eine Anmeldung hat, unter „+ Verbinden“ der Rest. Die Zustände fragt dirigent nur beim Öffnen der Seite ab (`gh auth status`, `claude auth status`, `codex login status`, `agy login --status`), nie im Takt. Mit `session_benutzer` gelten Claude, Codex und agy für diesen Benutzer. Ohne ihn hat Claude zwei Karten: „plant und baut“ (dein HOME) und „prüft“ (Prüfer-Heim); Codex und agy melden sich im Prüfer-Heim an. YouTrack und das lokale Modell sind nur Anzeige. Darunter stehen die KI-Programme mit ihren Versionen (siehe „KI-Programme aktualisieren“). In der Demo und über `status_hosts` zeigt die Seite nur einen Hinweis.
 
 - **Nicht angemeldet:** „Anmelden“ startet die Anmeldung des Programms im Hintergrund. Die Seite zeigt den Link zum Anbieter und bei GitHub und Codex einen Code, den du dort eingibst; bei Claude und agy fügst du den Code von dort in die Seite ein. Es läuft höchstens eine Anmeldung, höchstens 15 Minuten; „Abbrechen“ und das Ende des Dienstes beenden sie samt allen Prozessen. Den Knopf gibt es nur, wo sicher keine Anmeldung liegt: `gh` kennt weder Token noch Konto, bei den anderen fehlt die Zugangsdatei. Bei GitHub fordert dirigent dabei zusätzlich das Recht `workflow` an, sonst scheiterten Pushes mit Dateien unter `.github/workflows`. Ob es geklappt hat, entscheidet danach allein eine neue Abfrage.
 - **Nicht prüfbar:** Eine Anmeldung liegt da, gilt aber gerade nicht (abgelaufen, Netz oder Anbieter weg), oder die Abfrage ist gescheitert. „Im Terminal neu anmelden“ öffnet auf dem Bildschirm des Rechners ein Terminalfenster mit `dirigent anmelden <ziel>`. Es sagt, welche Anmeldung ersetzt wird, und fragt [j/N]. dirigent nimmt das erste vorhandene von `xdg-terminal-exec`, `x-terminal-emulator`, `konsole`, `gnome-terminal`, `ptyxis`, `kitty`, `alacritty` und `xterm`. Ohne grafische Sitzung (Server, SSH) steht dort nur der Befehl; er läuft in jedem Terminal. Ziele: `github`, `claude-bau` (nur ohne `session_benutzer`), `claude`, `codex`, `agy`. Bei GitHub läuft `gh auth refresh` (kennt `gh` kein Konto: `gh auth login` und `gh auth setup-git`): Zusätzliche Rechte (Scopes) übernimmt `gh` nur, solange die alte Anmeldung noch gilt; sonst danach `gh auth refresh -s <Recht>`.

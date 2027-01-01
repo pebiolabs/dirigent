@@ -2,6 +2,7 @@
 // Mit sprache = "de" sind sie byte-gleich zum Stand vor der Tabelle (Tests in texte.test.ts und dirigent.test.ts).
 // Logs, Hook-Meldungen an die Session und Fehler beim Laden der WORKFLOW.md bleiben deutsch.
 import type { Einstellungen, Sprache } from './config.ts';
+import type { WerkzeugDrain } from './werkzeug-update.ts';
 
 type S = Einstellungen['tracker'];
 
@@ -138,6 +139,16 @@ const de = {
   ohnePr: (id: string, s: S) => `${s.review} ohne PR, bitte prüfen: weder in ergebnis.verarbeitet noch auf einem Zweig agent/${id}.`,
   drain: (n: number) => `Drain aktiv: keine neuen Starts, Neustart sobald ${n ? `die ${n} laufenden Sessions fertig sind` : 'jetzt'}`,
   updateDrain: (sha: string) => `Update-Drain aktiv: wechsle nach Ende der laufenden Sessions auf ${sha}`,
+  // Werkzeug-Update (werkzeug-update.ts): programme = „claude, codex“.
+  werkzeugDrain: (programme: string, art: WerkzeugDrain['art']) => ({
+    sessions: `Update von ${programme} wartet auf das Ende der laufenden Sessions. Bis dahin startet nichts Neues.`,
+    scopes: `Update von ${programme} wartet: Es laufen noch Prozesse von dirigent (Scopes dirigent-*). Bis dahin startet nichts Neues.`,
+    scopes_unbekannt: `Update von ${programme} wartet: Ob noch Prozesse von dirigent laufen, ist gerade nicht abfragbar.`,
+    laeuft: `Update von ${programme} wird eingespielt, danach startet der Dienst neu.`,
+    zurueck: `Ein Update von ${programme} wurde unterbrochen. dirigent stellt die vorige Version wieder her, sobald nichts mehr läuft; bis dahin startet nichts Neues.`,
+    fehlt: `Ein Update von ${programme} ließ sich nicht zurücknehmen. Keine neuen Sessions, bis es unter „Verbindungen“ mit „Erneut versuchen“ klappt. Der Grund steht im Journal.`,
+    unlesbar: 'Der gespeicherte Stand der Werkzeug-Updates ist beschädigt (werkzeug-update.json im Ordner .dirigent). Keine neuen Sessions, weil ein Programm halb eingespielt sein könnte. Was zu tun ist, steht unter „Verbindungen“.',
+  })[art],
   updateRollback: (grund: string) => `Update zurückgerollt: ${grund}`,
   updateFehler: (grund: string) => `Update fehlgeschlagen: ${grund}`,
   pause: (bis: number) => `Pause wegen Abo-Limit bis ${new Date(bis).toLocaleString('de-DE')}`,
@@ -319,6 +330,15 @@ const en: Texte = {
   ohnePr: (id, s) => `${s.review} without PR, please check: neither in ergebnis.verarbeitet nor on a branch agent/${id}.`,
   drain: (n) => `Drain active: no new starts, restart as soon as ${n ? `the ${n} running sessions are done` : 'now'}`,
   updateDrain: (sha) => `Update drain active: switching to ${sha} after running sessions finish`,
+  werkzeugDrain: (programme, art) => ({
+    sessions: `Update of ${programme} is waiting for the running sessions to finish. Nothing new starts until then.`,
+    scopes: `Update of ${programme} is waiting: processes of dirigent are still running (scopes dirigent-*). Nothing new starts until then.`,
+    scopes_unbekannt: `Update of ${programme} is waiting: cannot tell right now whether processes of dirigent are still running.`,
+    laeuft: `Update of ${programme} is being applied, then the service restarts.`,
+    zurueck: `An update of ${programme} was interrupted. dirigent restores the previous version once nothing is running; nothing new starts until then.`,
+    fehlt: `An update of ${programme} could not be undone. No new sessions until “Try again” under “Connections” succeeds. The reason is in the journal.`,
+    unlesbar: 'The saved state of the tool updates is damaged (werkzeug-update.json in the folder .dirigent). No new sessions, because a program might be half installed. “Connections” says what to do.',
+  })[art],
   updateRollback: (grund) => `Update rolled back: ${grund}`,
   updateFehler: (grund) => `Update failed: ${grund}`,
   pause: (bis) => `Paused for usage limit until ${new Date(bis).toLocaleString('en-US')}`,
